@@ -1,0 +1,123 @@
+// Firestore 규칙은 프로젝트(class-58766) 전체에 하나만 적용돼요.
+// 이 프로젝트는 survey-app(1차 버전)과 detective(2차 버전)가 같은 데이터베이스를 쓰므로,
+// 이 파일 하나가 두 앱 모두를 위한 규칙입니다. survey-app/firestore.rules도 항상 이 파일과 똑같이 맞춰 두세요.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isTeacher() { return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid)); }
+    function hasSession() { return signedIn() && exists(/databases/$(database)/documents/sessions/$(request.auth.uid)); }
+    function mySession() { return get(/databases/$(database)/documents/sessions/$(request.auth.uid)).data; }
+    // detective 로그인(탐정 신분증)을 마친 사람인지, 그 번호가 맞는지 — progress/missions처럼 꼭 로그인해야 하는 곳에 씀
+    function isMe(num) { return hasSession() && mySession().num == num; }
+    // 투표(votes) 전용: detective 로그인이 있으면 그 번호와 같아야 하고, survey-app처럼 로그인 개념이 아예 없으면 통과시킴
+    function voteIdentityOk(num) { return signedIn() && (!hasSession() || mySession().num == num); }
+
+    // 설정류: 학생도 읽어야 화면을 그릴 수 있음. 쓰기는 선생님만.
+    match /config/{doc} {
+      allow read: if doc == 'roster' ? isTeacher() : signedIn();
+      allow write: if isTeacher();
+    }
+
+    // 선생님 비밀번호: 아무도 못 읽음. 처음 한 번만 만들 수 있고, 이후엔 이미 선생님인 사람만 바꿀 수 있음
+    match /secret/teacher {
+      allow read: if false;
+      allow create: if signedIn() && request.resource.data.pw is string && request.resource.data.pw.size() >= 4;
+      allow update: if isTeacher();
+      allow delete: if false;
+    }
+    // 학생 비밀번호: 선생님만 읽고 씀. 학생 로그인 검증은 sessions 규칙의 get()으로 처리(직접 읽기는 막힘)
+    match /secret/students {
+      allow read, write: if isTeacher();
+    }
+
+    // 선생님 모드 진입: pw가 secret/teacher와 같을 때만 생성·수정 가능 → 비밀번호 확인을 규칙으로 처리
+    match /teachers/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/secret/teacher)
+        && request.resource.data.pw == get(/databases/$(database)/documents/secret/teacher).data.pw;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // 탐정 신분증(로그인): 번호·이름이 명단과 같고(사용 중), 학생 비밀번호를 쓰는 반이면 secret/students와도 같아야 함
+    match /sessions/{uid} {
+      // get().data on a document that doesn't exist yet throws and denies the whole request,
+      // so every get() here is guarded by exists() first (config docs may not be saved yet).
+      function rosterExists() { return exists(/databases/$(database)/documents/config/roster); }
+      function roster() { return get(/databases/$(database)/documents/config/roster).data.students; }
+      function pwRequired() {
+        return exists(/databases/$(database)/documents/config/settings)
+          && get(/databases/$(database)/documents/config/settings).data.studentPw == true;
+      }
+      function studentPwExists() { return exists(/databases/$(database)/documents/secret/students); }
+      function studentPw() { return get(/databases/$(database)/documents/secret/students).data.pw; }
+      function rosterOk(d) {
+        return rosterExists()
+          && roster()[d.num] != null
+          && roster()[d.num].name == d.name
+          && roster()[d.num].use != false;
+      }
+      function pwOk(d) {
+        return !pwRequired()
+          || (studentPwExists() && studentPw()[d.num] == d.pw);
+      }
+      allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.num is string
+        && rosterOk(request.resource.data)
+        && pwOk(request.resource.data);
+      allow delete: if signedIn() && (request.auth.uid == uid || isTeacher());
+    }
+
+    // 수사 진행: 본인(세션 번호) 또는 선생님만 읽고 쓸 수 있음
+    match /progress/{num} {
+      allow read: if isMe(num) || isTeacher();
+      allow write: if isMe(num) || isTeacher();
+    }
+
+    // 미션 기록: 본인이 만들고, 본인·선생님이 읽음. 한 번 쓰면 못 바꿈
+    match /missions/{id} {
+      allow read: if signedIn() && (isMe(resource.data.num) || isTeacher());
+      allow create: if signedIn() && isMe(request.resource.data.num);
+      allow update, delete: if false;
+    }
+
+    // 조사(survey-app의 "조사", detective의 "최종 미션"): 두 앱이 같은 모양을 함께 씀.
+    // 만든 기기(owner)이거나, detective 선생님 모드(isTeacher)이면 관리할 수 있음.
+    match /surveys/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.code == code
+        && request.resource.data.title is string
+        && request.resource.data.options is list
+        && request.resource.data.options.size() >= 2
+        && request.resource.data.options.size() <= 8
+        && request.resource.data.status in ['open', 'closed']
+        && (!('classSize' in request.resource.data)
+            || (request.resource.data.classSize is int && request.resource.data.classSize >= 2 && request.resource.data.classSize <= 40));
+      allow update: if isTeacher()
+        || (resource.data.owner == request.auth.uid && request.resource.data.owner == resource.data.owner);
+      allow delete: if isTeacher() || resource.data.owner == request.auth.uid;
+
+      // 응답: 문서 이름이 번호. 새로 만들기만 가능(덮어쓰기 불가) → 번호당 1번. 선생님(또는 만든 기기)이 되돌릴 수 있음
+      match /votes/{num} {
+        function survey() { return get(/databases/$(database)/documents/surveys/$(code)).data; }
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && survey().status == 'open'
+          && voteIdentityOk(num)
+          && request.resource.data.uid == request.auth.uid
+          && (request.resource.data.num == num || request.resource.data.num == int(num))
+          && request.resource.data.choice is int
+          && request.resource.data.choice >= 0
+          && request.resource.data.choice < survey().options.size()
+          && (!('classSize' in survey()) || (int(num) >= 1 && int(num) <= survey().classSize));
+        allow update: if false;
+        allow delete: if isTeacher() || survey().owner == request.auth.uid;
+      }
+    }
+  }
+}
