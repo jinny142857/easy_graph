@@ -586,7 +586,13 @@ function vTRoster() {
   const rows = teacher.rosterEdit;
   return `<h3>학생 명단</h3><div class="scroll"><table class="et"><thead><tr><th>번호</th><th>이름</th><th>비밀번호</th><th>사용</th><th></th></tr></thead><tbody>
   ${rows.map((r, i) => `<tr><td><input data-f="rnum" data-i="${i}" value="${esc(r.num)}"></td><td><input data-f="rname" data-i="${i}" value="${esc(r.name)}"></td><td><input data-f="rpw" data-i="${i}" value="${esc(r.pw || '')}" maxlength="4"></td><td class="c"><input type="checkbox" data-f="ruse" data-i="${i}" ${r.use !== false ? 'checked' : ''}></td><td><button class="x" data-act="rdel" data-i="${i}">✕</button></td></tr>`).join('')}
-  </tbody></table></div><div class="row"><button class="btn ghost" data-act="radd">+ 학생 추가</button><button class="btn pri" data-act="rsave">명단 저장</button>${teacher.saved === 'roster' ? '<span class="saved">저장했어요</span>' : ''}</div>`;
+  </tbody></table></div><div class="row"><button class="btn ghost" data-act="radd">+ 학생 추가</button><button class="btn pri" data-act="rsave">명단 저장</button>${teacher.saved === 'roster' ? '<span class="saved">저장했어요</span>' : ''}</div>
+  <div style="margin-top:20px;border-top:1px solid #e1e6e3;padding-top:14px">
+  <p class="mute">학생이 많으면 엑셀로 한 번에 채우는 게 편해요. 양식을 내려받아 번호·이름(비밀번호는 쓸 때만)을 채운 뒤 다시 올리면 명단 전체가 반영돼요.</p>
+  <div class="row"><button class="btn sec" data-act="rxdown">엑셀 양식 내려받기</button></div>
+  <div class="drop" style="margin-top:10px"><input type="file" id="rxfile" accept=".xlsx,.xls" style="max-width:320px;margin:10px auto"></div>
+  <p class="${/실패|오류/.test(teacher.excelMsg) ? 'err' : 'note'}">${esc(teacher.excelMsg)}</p>
+  </div>`;
 }
 async function loadRosterEdit() {
   let pwMap = {};
@@ -856,6 +862,7 @@ document.addEventListener('click', async ev => {
     case 'finundo': try { await deleteDoc(cdoc('surveys', teacher.finOpenNum, 'votes', b.dataset.n)) } catch (e) { } await openFinOne(teacher.finOpenNum); break;
     case 'finbig': teacher.big = !teacher.big; render(); break;
     case 'xdown': await excelDownload(); break;
+    case 'rxdown': await rosterExcelDownload(); break;
     case 'classdel': await deleteClass(); break;
   }
 });
@@ -899,7 +906,7 @@ document.addEventListener('input', ev => {
   else if (f.startsWith('s')) { const k = f.slice(1); teacher.settingsEdit[k] = t.type === 'checkbox' ? t.checked : (t.type === 'number' ? +t.value : t.value); }
 });
 document.addEventListener('change', ev => {
-  if (ev.target.id === 'xfile') excelUpload(ev.target.files[0]);
+  if (ev.target.id === 'xfile' || ev.target.id === 'rxfile') excelUpload(ev.target.files[0]);
 });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && run && ev.target.dataset && ev.target.dataset.f === 'ans' && run.q.ready(run.st) && !run.feedback) submitAnswer();
@@ -993,22 +1000,34 @@ async function loadXLSX() {
   await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   return window.XLSX;
 }
+async function rosterSheet(XLSX) {
+  const pwSnap = await getDoc(cdoc('secret', 'students')).catch(() => null);
+  const pwMap = (pwSnap && pwSnap.exists() && pwSnap.data().pw) || {};
+  const rows = Object.entries(roster || {}).map(([num, r]) => ({ num, name: r.name, pw: pwMap[num] || '', use: r.use !== false }));
+  // 명단이 비어 있어도(새 반) 양식 칸(열 이름)은 보이게: 빈 배열이면 json_to_sheet가 헤더까지 생략해 버림
+  return rows.length
+    ? XLSX.utils.json_to_sheet(rows, { header: ['num', 'name', 'pw', 'use'] })
+    : XLSX.utils.aoa_to_sheet([['num', 'name', 'pw', 'use']]);
+}
+async function rosterExcelDownload() {
+  teacher.excelMsg = '엑셀을 만드는 중이에요…'; render();
+  try {
+    const XLSX = await loadXLSX();
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, await rosterSheet(XLSX), '학생명단');
+    XLSX.writeFile(wb, `${settings.appTitle}_학생명단.xlsx`);
+    teacher.excelMsg = '내려받기 완료!';
+  } catch (e) { teacher.excelMsg = '내려받기에 실패했어요: ' + (e && e.message || e); }
+  render();
+}
 async function excelDownload() {
   teacher.excelMsg = '엑셀을 만드는 중이에요…'; render();
   try {
     const XLSX = await loadXLSX();
     const wb = XLSX.utils.book_new();
     const addSheet = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name);
-    const pwSnap = await getDoc(cdoc('secret', 'students')).catch(() => null);
-    const pwMap = (pwSnap && pwSnap.exists() && pwSnap.data().pw) || {};
     addSheet('설정', [settings]);
-    const rosterRows = Object.entries(roster || {}).map(([num, r]) => ({ num, name: r.name, pw: pwMap[num] || '', use: r.use !== false }));
-    // 명단이 비어 있어도(새 반) 양식 칸(열 이름)은 보이게: 빈 배열이면 json_to_sheet가 헤더까지 생략해 버림
-    const rosterHeader = [['num', 'name', 'pw', 'use']];
-    const rosterSheet = rosterRows.length
-      ? XLSX.utils.json_to_sheet(rosterRows, { header: ['num', 'name', 'pw', 'use'] })
-      : XLSX.utils.aoa_to_sheet(rosterHeader);
-    XLSX.utils.book_append_sheet(wb, rosterSheet, '학생명단');
+    XLSX.utils.book_append_sheet(wb, await rosterSheet(XLSX), '학생명단');
     addSheet('사건', casesArr.map(c => ({ id: c.id, order: c.order, title: c.title, name: c.name, lessons: c.lessons, open: c.open, desc: c.desc })));
     addSheet('자료은행', bankArr);
     addSheet('탐정수첩', casesArr.map(c => ({ id: c.id, hint: c.hint, 비밀코드: c.code })));
