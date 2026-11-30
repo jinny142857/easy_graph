@@ -63,7 +63,7 @@ let result = null; // 수사 결과(저장 전/후)
 let codeGuess = { value: '', msg: '', ok: false }; // 결과 화면의 비밀코드 입력
 let rankUp = { show: false, tier: 0, rank: '' }; // 등급 상승 축하 연출
 let report = null, reportFor = null, reportBusy = false;
-let teacher = { tab: 'status', rosterEdit: null, caseEdit: null, bankEdit: null, miscEdit: null, settingsEdit: null, saved: '', allProgress: null, excelMsg: '', finOpenNum: null, finOpenSurvey: null, finOpenVotes: null, big: false };
+let teacher = { tab: 'status', rosterEdit: null, caseEdit: null, bankEdit: null, miscEdit: null, settingsEdit: null, saved: '', allProgress: null, excelMsg: '', finOpenNum: null, finOpenSurvey: null, finOpenVotes: null, big: false, delConfirm: '', delBusy: false, delErr: '' };
 // 최종 미션: 학생 한 명당 설문 하나(mySurvey, 문서 ID=내 번호) + 친구들의 열린 설문 목록(openList)에 투표
 let fin = {
   mySurvey: null, unsubMySurvey: null, myVotes: {}, unsubMyVotes: null,
@@ -114,6 +114,11 @@ function bootResolveClass() {
   const saved = lsGet('classId');
   if (saved && classList.some(c => c.id === saved)) enterClass(saved);
 }
+// 반에 들어온 뒤(교사/세션 구독이 둘 다 준비된 뒤) 처음 보여줄 화면을 한 번만 정한다
+function bootResolveView() {
+  if (view !== 'boot' || !teacherIn || !sessionIn) return;
+  if (session) go('board'); else if (isTeacher) go('teacher'); else go('login');
+}
 function enterClass(id) {
   if (classId === id) return;
   stopWatchers();
@@ -127,7 +132,7 @@ function leaveClass() {
   stopWatchers();
   classId = null; lsSet('classId', '');
   session = null; isTeacher = false; progress = null; roster = null; run = null; result = null; report = null; reportFor = null;
-  teacher = { tab: 'status', rosterEdit: null, caseEdit: null, bankEdit: null, miscEdit: null, settingsEdit: null, saved: '', allProgress: null, excelMsg: '', finOpenNum: null, finOpenSurvey: null, finOpenVotes: null, big: false };
+  teacher = { tab: 'status', rosterEdit: null, caseEdit: null, bankEdit: null, miscEdit: null, settingsEdit: null, saved: '', allProgress: null, excelMsg: '', finOpenNum: null, finOpenSurvey: null, finOpenVotes: null, big: false, delConfirm: '', delBusy: false, delErr: '' };
   go('home');
 }
 
@@ -145,18 +150,19 @@ function startWatchers() {
     if (isTeacher && !was) watchRoster(); else if (!isTeacher && was) stopRoster();
     if (!isTeacher) rosterIn = true; // 학생은 명단을 못 읽으니(규칙상 선생님만) 읽기를 시도하지 않고 바로 통과시킴
     if (!isTeacher && view === 'teacher') go('board');
+    bootResolveView();
     render();
-  }, () => { teacherIn = true; rosterIn = true; render() });
+  }, () => { teacherIn = true; rosterIn = true; bootResolveView(); render() });
   const u7 = onSnapshot(cdoc('sessions', uid), s => {
     const was = session;
     session = s.exists() ? { num: String(s.data().num), name: s.data().name } : null;
     sessionIn = true;
     if (session) watchProgress(session.num); else { if (unsubProgress) unsubProgress(); progress = null; }
-    if (session && !was && (view === 'boot' || view === 'login')) go('board');
+    if (session && !was && view === 'login') go('board');
     else if (!session && was) go('login');
-    else if (view === 'boot' && !session) go('login');
+    bootResolveView();
     render();
-  }, () => { sessionIn = true; render() });
+  }, () => { sessionIn = true; bootResolveView(); render() });
   classUnsubs.push(u1, u2, u3, u4, u5, u6, u7);
 }
 function stopWatchers() {
@@ -627,7 +633,14 @@ function vTSettings() {
   <label>탐정 수첩 사용</label><input type="checkbox" data-f="shints" ${s.hints ? 'checked' : ''}>
   <label>소리</label><input type="checkbox" data-f="ssound" ${s.sound ? 'checked' : ''}>
   <label>시작 단계</label><input type="number" min="1" max="5" data-f="sstartLevel" value="${s.startLevel}">
-  </div><div class="row"><button class="btn pri" data-act="ssave">설정 저장</button>${teacher.saved === 'settings' ? '<span class="saved">저장했어요</span>' : ''}</div>`;
+  </div><div class="row"><button class="btn pri" data-act="ssave">설정 저장</button>${teacher.saved === 'settings' ? '<span class="saved">저장했어요</span>' : ''}</div>
+  <div style="margin-top:28px;border-top:1px solid #e1e6e3;padding-top:14px">
+  <h3 style="color:#b3261e">반 삭제</h3>
+  <p class="mute">이 반의 학생 명단·진행 상황·설문을 포함한 모든 데이터가 완전히 사라지고 되돌릴 수 없어요. 지우려면 반 이름 <b>${esc(classNameOf(classId))}</b>을(를) 아래에 그대로 입력하세요.</p>
+  <div class="form2"><label>반 이름 확인</label><input data-f="delconfirm" value="${esc(teacher.delConfirm)}" placeholder="${esc(classNameOf(classId))}"></div>
+  <p class="err">${esc(teacher.delErr)}</p>
+  <button class="btn" style="background:#b3261e;color:#fff" data-act="classdel" ${teacher.delConfirm === classNameOf(classId) && !teacher.delBusy ? '' : 'disabled'}>${teacher.delBusy ? '지우는 중…' : '반 영구 삭제'}</button>
+  </div>`;
 }
 function vTExcel() {
   return `<h3>엑셀</h3><p class="mute">화면에서 바로 편집할 수도 있고, 엑셀로 내려받아 고친 다음 다시 올릴 수도 있어요.</p>
@@ -643,7 +656,10 @@ function render() {
   let html;
   if (authErr) html = `<div class="login"><div class="wrap"><div class="notice"><h2>연결하지 못했어요</h2><p class="err">${esc(authErr)}</p></div></div></div>`;
   else if (!uid || !classListIn) html = `<div class="login"><div class="wrap" style="text-align:center"><img class="cat xl loading-spin" src="img/icon-loading-magnifier.png" alt=""><p class="mute">사무소 문을 여는 중이에요…</p></div></div>`;
-  else if (!classId) html = view === 'studentpick' ? vStudentPick() : view === 'tentry' ? vTEntry() : vHome();
+  else if (view === 'studentpick') html = vStudentPick();
+  else if (view === 'tentry') html = vTEntry();
+  else if (view === 'home') html = vHome();
+  else if (!classId) html = vHome();
   else if (!allLoaded()) html = `<div class="login"><div class="wrap" style="text-align:center"><img class="cat xl loading-spin" src="img/icon-loading-magnifier.png" alt=""><p class="mute">사무소 문을 여는 중이에요…</p></div></div>`;
   else if (view === 'login') html = vLogin();
   else if (view === 'mission') html = vMission();
@@ -840,6 +856,7 @@ document.addEventListener('click', async ev => {
     case 'finundo': try { await deleteDoc(cdoc('surveys', teacher.finOpenNum, 'votes', b.dataset.n)) } catch (e) { } await openFinOne(teacher.finOpenNum); break;
     case 'finbig': teacher.big = !teacher.big; render(); break;
     case 'xdown': await excelDownload(); break;
+    case 'classdel': await deleteClass(); break;
   }
 });
 document.addEventListener('input', ev => {
@@ -878,6 +895,7 @@ document.addEventListener('input', ev => {
   else if (f === 'mwhy') teacher.miscEdit[i].why = t.value;
   else if (f === 'mfix') teacher.miscEdit[i].fix = t.value;
   else if (f === 'mreport') teacher.miscEdit[i].report = t.value;
+  else if (f === 'delconfirm') { teacher.delConfirm = t.value; render(); }
   else if (f.startsWith('s')) { const k = f.slice(1); teacher.settingsEdit[k] = t.type === 'checkbox' ? t.checked : (t.type === 'number' ? +t.value : t.value); }
 });
 document.addEventListener('change', ev => {
@@ -920,9 +938,9 @@ async function teacherSubmit() {
   } else {
     if (!t.classPickId) { t.err = '반을 골라 주세요.'; render(); return; }
     t.busy = true; t.err = ''; render();
-    enterClass(t.classPickId);
     try {
-      await setDoc(cdoc('teachers', uid), { pw: t.pw, at: Date.now() });
+      await setDoc(doc(fs, 'detectiveClasses', t.classPickId, 'teachers', uid), { pw: t.pw, at: Date.now() });
+      enterClass(t.classPickId);
       t.busy = false; go('teacher');
     } catch (e) { t.busy = false; t.err = '비밀번호가 달라요.'; render(); }
   }
@@ -945,6 +963,25 @@ async function saveSettings() {
     try { await updateDoc(doc(fs, 'detectiveClasses', classId), { name: teacher.settingsEdit.className }); } catch (e) { }
   }
   teacher.saved = 'settings'; render();
+}
+async function deleteClass() {
+  if (teacher.delConfirm !== classNameOf(classId) || teacher.delBusy) return;
+  teacher.delBusy = true; teacher.delErr = ''; render();
+  try {
+    for (const name of ['config', 'secret', 'teachers', 'sessions', 'progress', 'missions', 'surveys']) {
+      const snap = await getDocs(ccol(name));
+      for (const d of snap.docs) {
+        if (name === 'surveys') {
+          const vsnap = await getDocs(collection(d.ref, 'votes'));
+          for (const v of vsnap.docs) await deleteDoc(v.ref);
+        }
+        await deleteDoc(d.ref);
+      }
+    }
+    await deleteDoc(doc(fs, 'detectiveClasses', classId));
+    teacher.delBusy = false;
+    leaveClass();
+  } catch (e) { teacher.delBusy = false; teacher.delErr = '삭제하지 못했어요. 다시 시도해 주세요.'; render(); }
 }
 
 /* ---------- 엑셀 ---------- */

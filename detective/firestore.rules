@@ -17,7 +17,8 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60;
       allow update: if signedIn() && exists(/databases/$(database)/documents/detectiveClasses/$(classId)/teachers/$(request.auth.uid));
-      allow delete: if false;
+      // 반 삭제: 그 반 선생님만, 선생님 모드 "반 삭제"에서 하위 문서를 전부 지운 다음에 씀
+      allow delete: if signedIn() && exists(/databases/$(database)/documents/detectiveClasses/$(classId)/teachers/$(request.auth.uid));
 
       function isTeacher() { return signedIn() && exists(/databases/$(database)/documents/detectiveClasses/$(classId)/teachers/$(request.auth.uid)); }
       function hasSession() { return signedIn() && exists(/databases/$(database)/documents/detectiveClasses/$(classId)/sessions/$(request.auth.uid)); }
@@ -37,7 +38,7 @@ service cloud.firestore {
         allow create: if signedIn() && exists(/databases/$(database)/documents/detectiveClasses/$(classId))
           && request.resource.data.pw is string && request.resource.data.pw.size() >= 4;
         allow update: if isTeacher();
-        allow delete: if false;
+        allow delete: if isTeacher();
       }
       // 학생 비밀번호: 선생님만 읽고 씀. 학생 로그인 검증은 sessions 규칙의 get()으로 처리(직접 읽기는 막힘)
       match /secret/students {
@@ -50,7 +51,7 @@ service cloud.firestore {
         allow create, update: if signedIn() && request.auth.uid == uid
           && exists(/databases/$(database)/documents/detectiveClasses/$(classId)/secret/teacher)
           && request.resource.data.pw == get(/databases/$(database)/documents/detectiveClasses/$(classId)/secret/teacher).data.pw;
-        allow delete: if signedIn() && request.auth.uid == uid;
+        allow delete: if signedIn() && (request.auth.uid == uid || isTeacher());
       }
 
       // 탐정 신분증(로그인): 번호·이름이 그 반 명단과 같고(사용 중), 학생 비밀번호를 쓰는 반이면 secret/students와도 같아야 함
@@ -93,7 +94,8 @@ service cloud.firestore {
       match /missions/{id} {
         allow read: if signedIn() && (isMe(resource.data.num) || isTeacher());
         allow create: if signedIn() && isMe(request.resource.data.num);
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isTeacher();
       }
 
       // 최종 미션(우리 반 현장 조사): 학생 한 명당 설문 하나(문서 ID = 본인 번호).
