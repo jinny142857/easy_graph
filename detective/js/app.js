@@ -481,9 +481,10 @@ function vFinCreate() {
   </div>`;
 }
 function vFinMine() {
-  const s = fin.mySurvey;
+  const s = fin.mySurvey, c = finCounts();
   return `<div class="wrap">${finBar()}
   <div class="paperbox"><h3>${esc(s.title)}</h3><p class="mute">내 조사가 열려 있어요. 친구들이 투표할 수 있어요. 지금까지 ${finTotal()}명 참여.</p>
+  <div class="tally">${s.options.map((o, i) => `<div class="trow"><span class="tl">${esc(o)}</span><span class="tm">${tallyMark(c[i])}</span></div>`).join('')}</div>
   <div class="row"><button class="btn pri" data-act="finclosemine">마감하고 그래프 만들기</button></div></div>
   ${vFriendList()}
   </div>`;
