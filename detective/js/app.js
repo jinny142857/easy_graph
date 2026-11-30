@@ -597,8 +597,11 @@ function vTRoster() {
 async function loadRosterEdit() {
   let pwMap = {};
   try { const snap = await getDoc(cdoc('secret', 'students')); if (snap.exists()) pwMap = snap.data().pw || {}; } catch (e) { }
+  // roster(실시간 구독 캐시)는 방금 올린 엑셀 쓰기가 아직 반영 안 됐을 수 있어 매번 직접 다시 읽는다
+  let rosterData = roster || {};
+  try { const rsnap = await getDoc(cdoc('config', 'roster')); if (rsnap.exists()) rosterData = rsnap.data().students || {}; } catch (e) { }
   const defaultPw = Object.fromEntries(DEFAULT_ROSTER.map(r => [String(r.num), r.pw]));
-  teacher.rosterEdit = Object.keys(roster || {}).sort((a, b) => +a - +b).map(n => ({ num: n, name: roster[n].name, use: roster[n].use, pw: pwMap[n] ?? defaultPw[n] ?? '' }));
+  teacher.rosterEdit = Object.keys(rosterData).sort((a, b) => +a - +b).map(n => ({ num: n, name: rosterData[n].name, use: rosterData[n].use, pw: pwMap[n] ?? defaultPw[n] ?? '' }));
   render();
 }
 function vTCases() {
