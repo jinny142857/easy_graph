@@ -314,13 +314,15 @@ function chaseHTML() {
   const bgDur = (1.0 + (gap / 100) * 1.6).toFixed(2); // 추격이 잘 될수록(gap↓) 배경이 더 빨리 흘러 달리는 속도감을 줌
   const fx = run.feedback ? (run.feedback.ok ? 'boost' : 'stumble') : '';
   const paused = run.feedback && !run.feedback.ok ? ' paused' : '';
+  const tier = rankTier(myTotalStars());
+  const catPose = run.feedback && !run.feedback.ok ? `cat-fall-tier${tier}.png` : `cat-run-tier${tier}.png`;
   return `<div class="chase${caught ? ' caught' : ''}">
   <p class="chase-label">${caught ? '🚨 거의 다 따라잡았어요! 계속 추격!' : '🏃 범인을 쫓는 중...'}</p>
   <div class="chase-scene${paused}" style="--bgdur:${bgDur}s">
   <div class="chase-far"></div>
   <div class="chase-road"></div>
-  <span class="chase-runner chase-cat ${fx}"><img src="img/cat-pose-confident.png" alt="냥록 반장"></span>
-  <span class="chase-runner chase-thief" style="left:${thiefLeft}%">🥷</span>
+  <span class="chase-runner chase-cat ${fx}"><img src="img/${catPose}" alt="냥록 반장"></span>
+  <span class="chase-runner chase-thief" style="left:${thiefLeft}%"><img src="img/thief-${caught ? 'caught' : 'run'}.png" alt="괴도"></span>
   </div>
   </div>`;
 }
