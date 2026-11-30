@@ -95,12 +95,8 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 .mtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0}
 .cluebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--wall2);border:2px dashed var(--gold);border-radius:14px;padding:10px 16px;margin-bottom:14px;color:var(--gold)}
 .cluebar b{font-family:Jua,sans-serif;font-size:19px;letter-spacing:.1em;color:#fff}
-.cip{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:var(--gold);color:var(--ink);font-family:Jua,sans-serif;font-size:16px;margin-right:4px}
-.cip.hide{background:transparent;border:2px solid var(--chalkm);color:var(--chalkm)}
-.cipherbox{background:var(--wall2);border:2px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}
-.cipherbox b{font-family:Jua,sans-serif;color:var(--gold);margin-right:4px}
-.cipkey{background:var(--paper);color:var(--ink);border-radius:8px;padding:2px 8px}
-.cipkey b{color:var(--pin);font-family:Jua,sans-serif}
+.cl{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:var(--gold);color:var(--ink);font-family:Jua,sans-serif;font-size:16px;margin-right:4px}
+.cl.hide{background:transparent;border:2px solid var(--chalkm);color:var(--chalkm)}
 .mtop .ttl{flex:1;min-width:180px}
 .mtop .ttl b{font-family:Jua,sans-serif;font-weight:400;font-size:21px;display:block}
 .mtop .ttl small{color:var(--chalkm)}
@@ -132,6 +128,8 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 .fb h3{font-size:22px;margin-bottom:6px}.fb.ok h3{color:var(--ok)}.fb.bad h3{color:var(--bad)}
 .fb pre{white-space:pre-wrap;font:inherit;font-size:15px;margin:8px 0 0;background:rgba(255,255,255,.6);border-radius:10px;padding:8px 10px}
 .fb .lvchg{margin-top:8px;font-family:Jua,sans-serif;color:var(--teal)}
+.fb .lvchg.up{display:inline-block;font-size:18px;color:var(--ink);background:linear-gradient(135deg,var(--gold),#ffe08a);border-radius:999px;padding:6px 18px;box-shadow:0 4px 0 #c78d1d;animation:badgePop .45s cubic-bezier(.34,1.56,.64,1) both}
+@media (prefers-reduced-motion:reduce){.fb .lvchg.up{animation:none}}
 .okline{color:#7ee0a8;margin-bottom:8px;font-family:Jua,sans-serif}
 .subrow{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}.subrow .btn{flex:1}
 
@@ -181,13 +179,18 @@ tr.ok th{box-shadow:inset 6px 0 0 var(--ok)}tr.bad th{box-shadow:inset 6px 0 0 v
 /* result */
 .result{max-width:720px;margin:30px auto;text-align:center}
 .bigstars{font-size:64px;color:var(--gold);letter-spacing:6px}.bigstars i{color:rgba(0,0,0,.15);font-style:normal}
-/* 등급 상승 축하 연출: 고양이가 한 바퀴 돌며 나타난 뒤 살짝 둥둥 떠다님 */
-.rankup{text-align:center;margin-bottom:6px}
+/* 등급 상승/사건 해결 축하 연출: 꽃가루가 쏟아지고, 고양이가 한 바퀴 돌며 나타난 뒤 둥둥 떠다니고, 배지가 팡 튀어나옴 */
+.celebrate{position:relative;text-align:center;margin-bottom:10px;padding-top:6px}
+.confetti{position:absolute;top:-14px;width:10px;height:14px;border-radius:2px;opacity:0;animation-name:confettiFall;animation-timing-function:ease-in;animation-fill-mode:forwards;pointer-events:none}
+@keyframes confettiFall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(220px) rotate(540deg);opacity:0}}
 .rankup-anim{animation:rankupSpin .8s ease-out both, floatBob 2.2s ease-in-out .8s infinite}
 @keyframes rankupSpin{0%{transform:rotate(0) scale(.4);opacity:0}70%{opacity:1}100%{transform:rotate(360deg) scale(1);opacity:1}}
 @keyframes floatBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-.rankup-txt{margin-top:6px;font-family:Jua,sans-serif;font-size:20px;color:var(--gold)}
-@media (prefers-reduced-motion:reduce){.rankup-anim{animation:none}}
+.rankup-badge{display:inline-block;margin-top:10px;padding:10px 26px;border-radius:999px;background:linear-gradient(135deg,var(--gold),#ffe08a);box-shadow:0 5px 0 #c78d1d;animation:badgePop .55s cubic-bezier(.34,1.56,.64,1) .3s both}
+.rankup-badge.solved{background:linear-gradient(135deg,var(--teal),#7fe3c6);box-shadow:0 5px 0 #1f8d72}
+@keyframes badgePop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+.rankup-txt{margin:0;font-family:Jua,sans-serif;font-size:24px;color:var(--ink);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.rankup-anim,.confetti,.rankup-badge{animation:none}}
 /* 사건 종결 도장 연출 — 그림 없이 CSS로. 나중에 도장 그림이 생기면 배경 이미지로 바꿔 끼우면 됨 */
 .casestamp{display:block;height:130px;width:auto;margin:4px auto 10px;opacity:.92;transform:rotate(-12deg);animation:stampSlam .5s cubic-bezier(.17,1.4,.4,1) both}
 @keyframes stampSlam{0%{transform:rotate(-12deg) scale(3.2);opacity:0}65%{opacity:1}100%{transform:rotate(-12deg) scale(1);opacity:.92}}

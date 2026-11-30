@@ -78,17 +78,22 @@ function bankForGames() {
 }
 function caseById(id) { return casesArr.find(c => c.id === id); }
 function miscByCode(code) { return miscArr.find(m => m.code === code); }
-// 비밀코드용 암호표: 모든 사건의 코드에 쓰인 글자마다 번호를 하나씩 매김(사건 전체에서 같은 글자는 같은 번호)
-function cipherMap() {
-  const map = {}; let n = 1;
-  casesArr.forEach(cs => { (cs.code || '').split('').forEach(ch => { if (!(ch in map)) map[ch] = n++; }); });
-  return map;
+// 비밀코드: 정답을 맞힐수록 글자가 하나씩 밝혀짐
+function codeDisplay(code, revealed) {
+  return code.split('').map((ch, i) => i < revealed ? `<span class="cl">${esc(ch)}</span>` : `<span class="cl hide">●</span>`).join('');
 }
-function cipherDisplay(code, revealed, cipher) {
-  return code.split('').map((ch, i) => i < revealed ? `<span class="cip">${cipher[ch]}</span>` : `<span class="cip hide">●</span>`).join('');
-}
-function cipherLegend(code, cipher) {
-  return [...new Set(code.split(''))].map(ch => `<span class="cipkey"><b>${cipher[ch]}</b>=${esc(ch)}</span>`).join('');
+// 셀레브레이션(등급 상승/사건 해결)용 꽃가루
+function confettiHTML(n = 26) {
+  const colors = ['#e2574c', '#f2b84b', '#4caf7d', '#4a90d9', '#b36bd4', '#f2789f'];
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const left = (Math.random() * 100).toFixed(1);
+    const delay = (Math.random() * 0.35).toFixed(2);
+    const dur = (1.1 + Math.random() * 0.7).toFixed(2);
+    const rot = Math.round(Math.random() * 360);
+    html += `<i class="confetti" style="left:${left}%;background:${colors[i % colors.length]};animation-delay:${delay}s;animation-duration:${dur}s;transform:rotate(${rot}deg)"></i>`;
+  }
+  return html;
 }
 function myGame(id) {
   const g = (progress && progress.games && progress.games[id]) || {};
@@ -318,15 +323,14 @@ function vMission() {
     fbHTML = `<div class="fb ${fb.ok ? 'ok' : 'bad'}"><h3>${fb.ok ? '정답이에요!' : '다시 살펴봐요'}</h3>
     ${!fb.ok && mis ? `<p>${esc(mis.why)}</p><p style="margin-top:6px"><b>${esc(mis.fix)}</b></p>` : ''}
     ${fb.explain ? `<pre>${esc(fb.explain)}</pre>` : ''}
-    ${run.promoted ? `<p class="lvchg">연속 정답! Lv.${run.lv}로 올라갔어요.</p>` : ''}
+    ${run.promoted ? `<p class="lvchg up">🎉 연속 정답! Lv.${run.lv}로 업그레이드!</p>` : ''}
     ${run.demoted ? `<p class="lvchg">다시 Lv.${run.lv}에서 연습해요.</p>` : ''}
     <div class="row"><button class="btn pri" data-act="next">다음</button></div></div>`;
   }
   const codeLen = c.code ? c.code.length : 0;
   // 코드가 짧아도 미션 전체에 걸쳐 밝혀지도록, 진행률(맞힌 수/전체 문제 수)에 비례해서 글자가 나오게 함 — 두세 개만 맞히고 끝나지 않게
   const codeRevealed = codeLen ? Math.min(codeLen, Math.ceil((run.correct / run.size) * codeLen)) : 0;
-  const cipher = codeLen ? cipherMap() : null;
-  const codeDisplay = codeLen ? cipherDisplay(c.code, codeRevealed, cipher) : '';
+  const codeHTML = codeLen ? codeDisplay(c.code, codeRevealed) : '';
   return `<div class="wrap">
   <div class="mtop"><button class="btn ghost" data-act="toboard">← 게시판</button>
   <div class="ttl"><b>${esc(c.name)}</b><small>사건 ${esc(c.id)} · ${esc(q.type)}</small></div>
@@ -334,8 +338,7 @@ function vMission() {
   <span class="pill"><img class="gaugeicon" src="img/icon-loading-magnifier.png" alt="">추리력 <span class="gauge"><i style="width:${gaugePct}%"></i></span></span>
   ${settings.hints ? `<button class="btn gold" data-act="hint"><img src="img/icon-notebook-hint.png" alt="" style="height:20px;width:auto">탐정 수첩</button>` : ''}
   </div>
-  ${codeLen ? `<div class="cluebar">🔒 암호 ${codeDisplay}<span class="mute sm">정답을 맞힐 때마다 암호가 하나씩 밝혀져요. 암호표로 풀어서 마지막에 낱말을 입력해요!</span></div>
-  <div class="cipherbox"><b>암호표</b> ${cipherLegend(c.code, cipher)}</div>` : ''}
+  ${codeLen ? `<div class="cluebar">🔒 비밀코드 ${codeHTML}<span class="mute sm">정답을 맞힐 때마다 글자가 하나씩 밝혀져요!</span></div>` : ''}
   <div class="mgrid">
   <div class="sheet">${q.left(st)}</div>
   <div class="qbox"><span class="tag">문제</span><p class="prompt">${esc(q.prompt)}</p>
@@ -351,9 +354,9 @@ function vResult() {
   const misCodes = [...new Set(r.items.filter(i => i.mis).map(i => i.mis))];
   return `<div class="wrap"><div class="result">
   ${rankUp.show
-    ? `<div class="rankup"><img class="cat xl rankup-anim" src="img/cat-tier${rankUp.tier}.png" alt="냥록 반장"><p class="rankup-txt">🎉 등급 상승! <b>${esc(rankUp.rank)}</b>이(가) 되었어요!</p></div>`
+    ? `<div class="celebrate">${confettiHTML()}<img class="cat xl rankup-anim" src="img/cat-tier${rankUp.tier}.png" alt="냥록 반장"><div class="rankup-badge"><p class="rankup-txt">🎉 ${esc(rankUp.rank)}${josa(rankUp.rank, '으로', '로')} 업그레이드!</p></div></div>`
     : codeGuess.ok
-      ? `<div class="rankup"><img class="cat xl rankup-anim" src="img/cat-pose-master.png" alt="냥록 반장"><p class="rankup-txt">🔓 사건 완전 해결!</p></div>`
+      ? `<div class="celebrate">${confettiHTML()}<img class="cat xl rankup-anim" src="img/cat-pose-master.png" alt="냥록 반장"><div class="rankup-badge solved"><p class="rankup-txt">🔓 사건 완전 해결!</p></div></div>`
       : `<img class="cat xl" src="img/cat-pose-thumbsup.png" alt="냥록 반장">`}
   <img class="casestamp" src="img/stamp-caseclosed.png" alt="사건 종결">
   <h2>${esc(c.name)} 수사 완료!</h2>
@@ -361,11 +364,10 @@ function vResult() {
   <div class="kv"><div><b>${r.correct}/${r.total}</b>정답</div><div><b>${Math.round(r.correct / r.total * 100)}%</b>정답률</div><div><b>${r.hints}</b>수첩 사용</div></div>
   ${misCodes.length ? `<div class="mislist">${misCodes.map(code => { const m = miscByCode(code); return `<div>${m ? esc(m.report) : ''}</div>` }).join('')}</div>` : ''}
   ${c.code ? (() => {
-    const cipher = cipherMap(), revealed = Math.min(c.code.length, Math.ceil((r.correct / r.total) * c.code.length));
+    const revealed = Math.min(c.code.length, Math.ceil((r.correct / r.total) * c.code.length));
     return `<div class="codebox">
-    <p class="jua" style="font-size:19px;color:var(--pin)">🔒 암호표로 암호를 풀어서 낱말을 입력하세요!</p>
-    <p class="cluebar" style="display:inline-flex">암호 ${cipherDisplay(c.code, revealed, cipher)}</p>
-    <div class="cipherbox"><b>암호표</b> ${cipherLegend(c.code, cipher)}</div>
+    <p class="jua" style="font-size:19px;color:var(--pin)">🔒 비밀코드를 맞혀서 사건을 완전히 해결하세요!</p>
+    <p class="cluebar" style="display:inline-flex">비밀코드 ${codeDisplay(c.code, revealed)}</p>
     <div class="row" style="justify-content:center"><input id="code-in" data-f="code" value="${esc(codeGuess.value)}" placeholder="비밀코드 입력" autocomplete="off"><button class="btn pri" data-act="codecheck">확인</button></div>
     ${codeGuess.msg ? `<p class="${codeGuess.ok ? 'fb ok' : 'fb bad'}" style="display:inline-block;margin-top:10px;padding:8px 16px">${esc(codeGuess.msg)}</p>` : ''}
   </div>`; })() : ''}
