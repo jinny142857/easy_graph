@@ -1049,6 +1049,8 @@ async function excelDownload() {
   render();
 }
 function sheetRows(wb, ...names) { for (const n of names) if (wb.Sheets[n]) return window.XLSX.utils.sheet_to_json(wb.Sheets[n]); return null; }
+// 엑셀 앱에 따라 머리글이 Num/NAME처럼 대소문자가 바뀌어 저장되는 경우가 있어 키를 소문자로 맞춰서 읽음
+function lowerKeys(r) { const o = {}; for (const k in r) o[String(k).trim().toLowerCase()] = r[k]; return o; }
 const BANK_EMOJI_FIX = { oxygen: '🫧', fuel: '⛽', food: '📦', crystal: '💎', paw: '🐾', ball: '⚽', water: '💧', alien: '👽' };
 async function excelUpload(file) {
   if (!file) return;
@@ -1060,11 +1062,13 @@ async function excelUpload(file) {
     const sRows = sheetRows(wb, '설정');
     if (sRows && sRows[0]) await setDoc(cdoc('config', 'settings'), { ...DEFAULT_SETTINGS, ...sRows[0] });
     const rRows = sheetRows(wb, '학생명단');
+    let rosterCount = null;
     if (rRows) {
       const students = {}, pwMap = {};
-      rRows.forEach(r => { if (r.num != null) { const n = String(r.num); students[n] = { name: String(r.name || ''), use: r.use !== false && r.use !== 'FALSE' && r.use !== 0 }; if (r.pw) pwMap[n] = String(r.pw); } });
+      rRows.map(lowerKeys).forEach(r => { if (r.num != null && String(r.num).trim() !== '') { const n = String(r.num).trim(); students[n] = { name: String(r.name || ''), use: r.use !== false && r.use !== 'FALSE' && r.use !== 0 }; if (r.pw) pwMap[n] = String(r.pw); } });
       await setDoc(cdoc('config', 'roster'), { students });
       await setDoc(cdoc('secret', 'students'), { pw: pwMap });
+      rosterCount = Object.keys(students).length;
     }
     const cRows = sheetRows(wb, '사건', '행성');
     const hRows = sheetRows(wb, '탐정수첩', '힌트편지');
@@ -1080,7 +1084,10 @@ async function excelUpload(file) {
     }
     const mRows = sheetRows(wb, '오개념');
     if (mRows) await setDoc(cdoc('config', 'misc'), { rows: mRows.map(r => ({ code: r.code, name: r.name, why: r.why, fix: r.fix, report: r.report })) });
-    teacher.excelMsg = '올리기 완료! 반영된 시트를 적용했어요.';
+    teacher.excelMsg = rRows && rosterCount === 0
+      ? '학생명단 시트를 찾았지만 번호가 채워진 줄이 없어요. 머리글(num/name/pw/use) 줄은 그대로 두고 그 아래 줄부터 채워서 다시 올려 주세요.'
+      : rRows ? `올리기 완료! 학생 ${rosterCount}명 포함, 반영된 시트를 적용했어요.`
+      : '올리기 완료! 반영된 시트를 적용했어요.';
     teacher.rosterEdit = teacher.caseEdit = teacher.bankEdit = teacher.miscEdit = teacher.settingsEdit = null;
   } catch (e) { teacher.excelMsg = '올리기에 실패했어요: ' + (e && e.message || e); }
   render();
