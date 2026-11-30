@@ -1002,7 +1002,13 @@ async function excelDownload() {
     const pwSnap = await getDoc(cdoc('secret', 'students')).catch(() => null);
     const pwMap = (pwSnap && pwSnap.exists() && pwSnap.data().pw) || {};
     addSheet('설정', [settings]);
-    addSheet('학생명단', Object.entries(roster || {}).map(([num, r]) => ({ num, name: r.name, pw: pwMap[num] || '', use: r.use !== false })));
+    const rosterRows = Object.entries(roster || {}).map(([num, r]) => ({ num, name: r.name, pw: pwMap[num] || '', use: r.use !== false }));
+    // 명단이 비어 있어도(새 반) 양식 칸(열 이름)은 보이게: 빈 배열이면 json_to_sheet가 헤더까지 생략해 버림
+    const rosterHeader = [['num', 'name', 'pw', 'use']];
+    const rosterSheet = rosterRows.length
+      ? XLSX.utils.json_to_sheet(rosterRows, { header: ['num', 'name', 'pw', 'use'] })
+      : XLSX.utils.aoa_to_sheet(rosterHeader);
+    XLSX.utils.book_append_sheet(wb, rosterSheet, '학생명단');
     addSheet('사건', casesArr.map(c => ({ id: c.id, order: c.order, title: c.title, name: c.name, lessons: c.lessons, open: c.open, desc: c.desc })));
     addSheet('자료은행', bankArr);
     addSheet('탐정수첩', casesArr.map(c => ({ id: c.id, hint: c.hint, 비밀코드: c.code })));
