@@ -60,7 +60,6 @@ let loginForm = { num: '', name: '', pw: '', err: '', busy: false };
 let tlogin = { classMode: 'pick', classPickId: '', newName: '', pw: '', pw2: '', err: '', busy: false };
 let run = null; // 사건 수사 진행 상태
 let result = null; // 수사 결과(저장 전/후)
-let codeGuess = { value: '', msg: '', ok: false }; // 결과 화면의 비밀코드 입력
 let rankUp = { show: false, tier: 0, rank: '' }; // 등급 상승 축하 연출
 let report = null, reportFor = null, reportBusy = false;
 let teacher = { tab: 'status', rosterEdit: null, caseEdit: null, bankEdit: null, miscEdit: null, settingsEdit: null, saved: '', allProgress: null, excelMsg: '', finOpenNum: null, finOpenSurvey: null, finOpenVotes: null, big: false, delConfirm: '', delBusy: false, delErr: '' };
@@ -78,10 +77,6 @@ function bankForGames() {
 }
 function caseById(id) { return casesArr.find(c => c.id === id); }
 function miscByCode(code) { return miscArr.find(m => m.code === code); }
-// 비밀코드: 정답을 맞힐수록 글자가 하나씩 밝혀짐
-function codeDisplay(code, revealed) {
-  return code.split('').map((ch, i) => i < revealed ? `<span class="cl">${esc(ch)}</span>` : `<span class="cl hide">●</span>`).join('');
-}
 // 셀레브레이션(등급 상승/사건 해결)용 꽃가루
 function confettiHTML(n = 26) {
   const colors = ['#e2574c', '#f2b84b', '#4caf7d', '#4a90d9', '#b36bd4', '#f2789f'];
@@ -327,10 +322,6 @@ function vMission() {
     ${run.demoted ? `<p class="lvchg">다시 Lv.${run.lv}에서 연습해요.</p>` : ''}
     <div class="row"><button class="btn pri" data-act="next">다음</button></div></div>`;
   }
-  const codeLen = c.code ? c.code.length : 0;
-  // 코드가 짧아도 미션 전체에 걸쳐 밝혀지도록, 진행률(맞힌 수/전체 문제 수)에 비례해서 글자가 나오게 함 — 두세 개만 맞히고 끝나지 않게
-  const codeRevealed = codeLen ? Math.min(codeLen, Math.ceil((run.correct / run.size) * codeLen)) : 0;
-  const codeHTML = codeLen ? codeDisplay(c.code, codeRevealed) : '';
   return `<div class="wrap">
   <div class="mtop"><button class="btn ghost" data-act="toboard">← 게시판</button>
   <div class="ttl"><b>${esc(c.name)}</b><small>사건 ${esc(c.id)} · ${esc(q.type)}</small></div>
@@ -338,7 +329,6 @@ function vMission() {
   <span class="pill"><img class="gaugeicon" src="img/icon-loading-magnifier.png" alt="">추리력 <span class="gauge"><i style="width:${gaugePct}%"></i></span></span>
   ${settings.hints ? `<button class="btn gold" data-act="hint"><img src="img/icon-notebook-hint.png" alt="" style="height:20px;width:auto">탐정 수첩</button>` : ''}
   </div>
-  ${codeLen ? `<div class="cluebar">🔒 비밀코드 ${codeHTML}<span class="mute sm">정답을 맞힐 때마다 글자가 하나씩 밝혀져요!</span></div>` : ''}
   <div class="mgrid">
   <div class="sheet">${q.left(st)}</div>
   <div class="qbox"><span class="tag">문제</span><p class="prompt">${esc(q.prompt)}</p>
@@ -355,7 +345,7 @@ function vResult() {
   return `<div class="wrap"><div class="result">
   ${rankUp.show
     ? `<div class="celebrate">${confettiHTML()}<img class="cat xl rankup-anim" src="img/cat-tier${rankUp.tier}.png" alt="냥록 반장"><div class="rankup-badge"><p class="rankup-txt">🎉 ${esc(rankUp.rank)}${josa(rankUp.rank, '으로', '로')} 업그레이드!</p></div></div>`
-    : codeGuess.ok
+    : r.justSolved
       ? `<div class="celebrate">${confettiHTML()}<img class="cat xl rankup-anim" src="img/cat-pose-master.png" alt="냥록 반장"><div class="rankup-badge solved"><p class="rankup-txt">🔓 사건 완전 해결!</p></div></div>`
       : `<img class="cat xl" src="img/cat-pose-thumbsup.png" alt="냥록 반장">`}
   <img class="casestamp" src="img/stamp-caseclosed.png" alt="사건 종결">
@@ -363,14 +353,6 @@ function vResult() {
   <div class="bigstars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3 - r.stars)}</i></div>
   <div class="kv"><div><b>${r.correct}/${r.total}</b>정답</div><div><b>${Math.round(r.correct / r.total * 100)}%</b>정답률</div><div><b>${r.hints}</b>수첩 사용</div></div>
   ${misCodes.length ? `<div class="mislist">${misCodes.map(code => { const m = miscByCode(code); return `<div>${m ? esc(m.report) : ''}</div>` }).join('')}</div>` : ''}
-  ${c.code ? (() => {
-    const revealed = Math.min(c.code.length, Math.ceil((r.correct / r.total) * c.code.length));
-    return `<div class="codebox">
-    <p class="jua" style="font-size:19px;color:var(--pin)">🔒 비밀코드를 맞혀서 사건을 완전히 해결하세요!</p>
-    <p class="cluebar" style="display:inline-flex">비밀코드 ${codeDisplay(c.code, revealed)}</p>
-    <div class="row" style="justify-content:center"><input id="code-in" data-f="code" value="${esc(codeGuess.value)}" placeholder="비밀코드 입력" autocomplete="off"><button class="btn pri" data-act="codecheck">확인</button></div>
-    ${codeGuess.msg ? `<p class="${codeGuess.ok ? 'fb ok' : 'fb bad'}" style="display:inline-block;margin-top:10px;padding:8px 16px">${esc(codeGuess.msg)}</p>` : ''}
-  </div>`; })() : ''}
   <div class="subrow"><button class="btn sec" data-act="toboard">게시판으로</button><button class="btn pri" data-act="report-self">보고서 보기</button></div>
   </div></div>`;
 }
@@ -614,7 +596,6 @@ function vTCases() {
   <label>설명</label><input data-f="cdesc" data-i="${i}" value="${esc(c.desc)}">
   <label>관련 차시</label><input data-f="clessons" data-i="${i}" value="${esc(c.lessons)}">
   <label>탐정 수첩(힌트)</label><textarea data-f="chint" data-i="${i}">${esc(c.hint)}</textarea>
-  <label>비밀코드</label><input data-f="ccode" data-i="${i}" value="${esc(c.code || '')}" placeholder="예: 우산">
   </div>`).join('')}<div class="row"><button class="btn pri" data-act="csave">저장</button>${teacher.saved === 'cases' ? '<span class="saved">저장했어요</span>' : ''}</div>`;
 }
 function vTBank() {
@@ -713,16 +694,16 @@ function nextStep() {
 async function finishMission() {
   const accuracy = run.correct / run.size;
   const stars = accuracy >= .85 ? 3 : accuracy >= .70 ? 2 : accuracy >= .50 ? 1 : 0;
-  result = { game: run.game, total: run.size, correct: run.correct, hints: run.hintsUsed, stars, startLv: run.startLv, endLv: run.lv, items: run.items };
-  codeGuess = { value: '', msg: '', ok: false };
+  const prevG = myGame(run.game);
+  const justSolved = stars === 3 && !prevG.codeSolved;
+  result = { game: run.game, total: run.size, correct: run.correct, hints: run.hintsUsed, stars, startLv: run.startLv, endLv: run.lv, items: run.items, justSolved };
   const oldTier = rankTier(myTotalStars());
   go('result');
   try {
     await addDoc(ccol('missions'), { num: session.num, name: session.name, game: run.game, startLv: run.startLv, endLv: run.lv, total: run.size, correct: run.correct, stars, hints: run.hintsUsed, at: Date.now(), items: run.items });
-    const prevG = myGame(run.game);
     const newStars = Math.max(prevG.stars, stars);
-    // 등급 상승 연출 판단용 추정치일 뿐, 실제 저장은 바로 아래에서 사건의 lv·stars 칸만 따로 건드려서
-    // 비밀코드 완료 여부 같은 다른 칸과 동시에 저장해도 서로 덮어쓰지 않게 함
+    const newSolved = prevG.codeSolved || stars === 3;
+    // 등급 상승 연출 판단용 추정치일 뿐, 실제 저장은 바로 아래에서 사건의 lv·stars 칸만 따로 건드림
     const estGames = { ...(progress && progress.games), [run.game]: { lv: run.lv, stars: newStars } };
     const newTotal = casesArr.reduce((a, c) => a + ((estGames[c.id] && estGames[c.id].stars) || 0), 0);
     const newTier = rankTier(newTotal);
@@ -731,7 +712,7 @@ async function finishMission() {
     // 문서가 반드시 있게 만든 뒤 updateDoc으로 games.사건.lv 같은 중첩 경로를 안전하게 갱신함
     await setDoc(cdoc('progress', session.num), { num: session.num, name: session.name }, { merge: true });
     await updateDoc(cdoc('progress', session.num), {
-      [`games.${run.game}.lv`]: run.lv, [`games.${run.game}.stars`]: newStars,
+      [`games.${run.game}.lv`]: run.lv, [`games.${run.game}.stars`]: newStars, [`games.${run.game}.codeSolved`]: newSolved,
       missions: increment(1), last: Date.now()
     });
   } catch (e) { }
@@ -808,18 +789,6 @@ document.addEventListener('click', async ev => {
     case 'submit': submitAnswer(); break;
     case 'next': nextStep(); break;
     case 'report-self': reportFor = session.num; go('report'); loadReport(session.num); break;
-    case 'codecheck': {
-      const c = caseById(result.game);
-      const guess = codeGuess.value.trim();
-      if (!guess) { codeGuess.msg = '비밀코드를 입력해 주세요.'; codeGuess.ok = false; }
-      else if (guess === c.code) {
-        codeGuess.msg = '정답이에요! 사건을 완전히 해결했어요!'; codeGuess.ok = true;
-        try { await updateDoc(cdoc('progress', session.num), { [`games.${result.game}.codeSolved`]: true }); } catch (e) { }
-      }
-      else { codeGuess.msg = '코드가 아니에요. 문제를 다시 떠올리며 한 번 더 도전해 보세요!'; codeGuess.ok = false; }
-      render();
-      break;
-    }
     case 'print': window.print(); break;
     case 'fintab': if (!b.disabled) { fin.phase = b.dataset.t; render(); } break;
     case 'fingo': fin.phase = b.dataset.t; fin.unlocked = { ...(fin.unlocked || {}), [b.dataset.t]: true }; render(); break;
@@ -880,7 +849,6 @@ document.addEventListener('input', ev => {
   else if (f === 'tpw') tlogin.pw = t.value;
   else if (f === 'tpw2') tlogin.pw2 = t.value;
   else if (f === 'ans') { t.value = t.value.replace(/\D/g, ''); run.st.ans = t.value; render(); }
-  else if (f === 'code') { codeGuess.value = t.value; codeGuess.msg = ''; }
   else if (f === 'tin') { if (run) { run.st.tin = run.st.tin || {}; run.st.tin[t.dataset.k] = t.value; render(); } else if (view === 'final') { fin.tbl[t.dataset.k] = t.value; fin.tblChecked = false; render(); } }
   else if (f === 'finq') { fin.q = t.value; const g = $('#finemogrid'); if (g) g.innerHTML = (fin.q.trim() ? emoMatches(fin.q) : emoSuggest()).map(e => `<button class="emo ${fin.emoji === e ? 'on' : ''}" data-act="finemo" data-e="${esc(e)}">${esc(e)}</button>`).join(''); }
   else if (f === 'fdtitle') fin.draft.title = t.value;
@@ -895,7 +863,6 @@ document.addEventListener('input', ev => {
   else if (f === 'cdesc') teacher.caseEdit[i].desc = t.value;
   else if (f === 'clessons') teacher.caseEdit[i].lessons = t.value;
   else if (f === 'chint') teacher.caseEdit[i].hint = t.value;
-  else if (f === 'ccode') teacher.caseEdit[i].code = t.value.trim();
   else if (f === 'buse') teacher.bankEdit[i].use = t.checked;
   else if (f === 'btitle') teacher.bankEdit[i].title = t.value;
   else if (f === 'bitem') teacher.bankEdit[i].itemWord = t.value;
@@ -915,7 +882,6 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && run && ev.target.dataset && ev.target.dataset.f === 'ans' && run.q.ready(run.st) && !run.feedback) submitAnswer();
-  if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.f === 'code') document.querySelector('[data-act="codecheck"]')?.click();
 });
 
 /* ---------- 로그인/선생님 제출 ---------- */
@@ -1035,7 +1001,7 @@ async function excelDownload() {
     XLSX.utils.book_append_sheet(wb, await rosterSheet(XLSX), '학생명단');
     addSheet('사건', casesArr.map(c => ({ id: c.id, order: c.order, title: c.title, name: c.name, lessons: c.lessons, open: c.open, desc: c.desc })));
     addSheet('자료은행', bankArr);
-    addSheet('탐정수첩', casesArr.map(c => ({ id: c.id, hint: c.hint, 비밀코드: c.code })));
+    addSheet('탐정수첩', casesArr.map(c => ({ id: c.id, hint: c.hint })));
     addSheet('오개념', miscArr);
     const [psnap, msnap] = await Promise.all([getDocs(ccol('progress')), getDocs(ccol('missions'))]);
     const progRows = []; psnap.forEach(d => { const p = d.data(); Object.entries(p.games || {}).forEach(([g, v]) => progRows.push({ num: p.num, name: p.name, game: g, lv: v.lv, stars: v.stars })); });
@@ -1075,8 +1041,8 @@ async function excelUpload(file) {
     const cRows = sheetRows(wb, '사건', '행성');
     const hRows = sheetRows(wb, '탐정수첩', '힌트편지');
     if (cRows || hRows) {
-      const base = (cRows || casesArr).map(r => { const old = casesArr.find(c => c.id === r.id) || {}; return { id: r.id, order: +r.order || old.order, title: r.title || old.title, name: r.name || old.name, lessons: r.lessons || old.lessons, open: r.open !== false && r.open !== 'FALSE', desc: r.desc || old.desc, hint: old.hint, code: old.code }; });
-      if (hRows) hRows.forEach(h => { const c = base.find(x => x.id === h.id); if (c) { c.hint = h.hint || c.hint; c.code = h.비밀코드 || h.code || c.code; } });
+      const base = (cRows || casesArr).map(r => { const old = casesArr.find(c => c.id === r.id) || {}; return { id: r.id, order: +r.order || old.order, title: r.title || old.title, name: r.name || old.name, lessons: r.lessons || old.lessons, open: r.open !== false && r.open !== 'FALSE', desc: r.desc || old.desc, hint: old.hint }; });
+      if (hRows) hRows.forEach(h => { const c = base.find(x => x.id === h.id); if (c) c.hint = h.hint || c.hint; });
       await setDoc(cdoc('config', 'cases'), { rows: base });
     }
     const bRows = sheetRows(wb, '자료은행', '보급상황');

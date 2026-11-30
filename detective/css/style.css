@@ -93,10 +93,6 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* mission */
 .mtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0}
-.cluebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--wall2);border:2px dashed var(--gold);border-radius:14px;padding:10px 16px;margin-bottom:14px;color:var(--gold)}
-.cluebar b{font-family:Jua,sans-serif;font-size:19px;letter-spacing:.1em;color:#fff}
-.cl{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:var(--gold);color:var(--ink);font-family:Jua,sans-serif;font-size:16px;margin-right:4px}
-.cl.hide{background:transparent;border:2px solid var(--chalkm);color:var(--chalkm)}
 .mtop .ttl{flex:1;min-width:180px}
 .mtop .ttl b{font-family:Jua,sans-serif;font-weight:400;font-size:21px;display:block}
 .mtop .ttl small{color:var(--chalkm)}
@@ -196,8 +192,6 @@ tr.ok th{box-shadow:inset 6px 0 0 var(--ok)}tr.bad th{box-shadow:inset 6px 0 0 v
 @keyframes stampSlam{0%{transform:rotate(-12deg) scale(3.2);opacity:0}65%{opacity:1}100%{transform:rotate(-12deg) scale(1);opacity:.92}}
 @media (prefers-reduced-motion:reduce){.casestamp{animation:none}}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
-.codebox{background:var(--paper2);border:2px dashed var(--pin);border-radius:16px;padding:16px;margin-top:16px}
-.codebox input{max-width:220px;text-align:center;font-family:Jua,sans-serif;font-size:20px;letter-spacing:.15em}
 .kv div{background:var(--paper2);color:var(--ink);border-radius:14px;padding:12px}.kv b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:28px}
 .mislist{text-align:left;display:grid;gap:8px;margin-top:10px}.mislist div{background:var(--badbg);color:var(--ink);border-radius:12px;padding:10px 14px}
 
