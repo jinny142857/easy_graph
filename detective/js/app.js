@@ -506,7 +506,7 @@ function vFinSteps(s) {
   if (fin.phase === 'tally') {
     body = `<div class="paperbox"><h3>${esc(s.title)}</h3><p class="mute">모은 자료를 세어 봐요. (${n}명 참여)</p>
     <div class="tally">${s.options.map((o, i) => `<div class="trow"><span class="tl">${esc(o)}</span><span class="tm">${tallyMark(c[i])}</span></div>`).join('')}</div>
-    <div class="row"><button class="btn pri" data-act="fingo" data-t="table">표 만들러 가기</button></div></div>`;
+    <div class="row"><button class="btn pri" data-act="fingo" data-t="table">표 만들러 가기</button><button class="btn ghost" data-act="finreopenmine">참여자 더 모으기(다시 열기)</button></div></div>`;
   } else if (fin.phase === 'table') {
     const sum = c.reduce((a, b) => a + b, 0);
     body = `<div class="paperbox"><h3>표로 정리하기</h3>${tableHTML({ itemWord, qtyWord: '학생 수', unitWord: '명', names: s.options, inputs: { id: 'fintin', vals: fin.tbl, marks: fin.tblMarks }, sum: 'input' })}
@@ -524,7 +524,7 @@ function vFinSteps(s) {
     ${fin.checked ? `<p class="fb ${fin.done ? 'ok' : 'bad'}" style="padding:10px 14px">${fin.done ? '완성했어요! 우리 반 현장 조사 미션 성공이에요.' : '수가 맞지 않는 줄이 있어요. 다시 찍어 봐요.'}</p>` : ''}
     <div class="row">${!fin.done ? `<button class="btn pri" data-act="fingcheck">확인하기</button>` : ''}<button class="btn ghost" data-act="toboard">${fin.done ? '게시판으로' : '나가기'}</button></div></div>`;
   }
-  return `<div class="wrap">${finBar()}${nav}${body}</div>`;
+  return `<div class="wrap">${finBar()}${nav}${body}${vFriendList()}</div>`;
 }
 
 /* ========== 화면: 선생님 모드 ========== */
@@ -769,6 +769,9 @@ async function createMySurvey() {
 async function closeMySurvey() {
   try { await updateDoc(cdoc('surveys', session.num), { status: 'closed' }); } catch (e) { }
 }
+async function reopenMySurvey() {
+  try { await updateDoc(cdoc('surveys', session.num), { status: 'open' }); } catch (e) { }
+}
 async function finVoteSubmit() {
   if (fin.choice == null || fin.busy || !fin.votingFor) return;
   fin.busy = true; render();
@@ -832,6 +835,7 @@ document.addEventListener('click', async ev => {
     case 'fddelopt': if (fin.draft.options.length > 2) fin.draft.options.splice(i, 1); render(); break;
     case 'fincreate': await createMySurvey(); break;
     case 'finclosemine': await closeMySurvey(); break;
+    case 'finreopenmine': await reopenMySurvey(); break;
     case 'finvotepick': fin.votingFor = b.dataset.n; fin.choice = null; fin.err = ''; render(); break;
     case 'finvotecancel': fin.votingFor = null; render(); break;
     case 'finvotesubmit': await finVoteSubmit(); break;
