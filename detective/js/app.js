@@ -310,11 +310,16 @@ function dotsHTML() {
 // 범인 추격전: chaseGap(0=잡음~100=처음 거리)만큼 괴도를 트랙 오른쪽에 배치
 function chaseHTML() {
   const gap = run.chaseGap, caught = gap <= 0;
-  const thiefLeft = (4 + gap * 0.9).toFixed(1);
+  const thiefLeft = (14 + gap * 0.8).toFixed(1);
+  const bgDur = (1.0 + (gap / 100) * 1.6).toFixed(2); // 추격이 잘 될수록(gap↓) 배경이 더 빨리 흘러 달리는 속도감을 줌
+  const fx = run.feedback ? (run.feedback.ok ? 'boost' : 'stumble') : '';
+  const paused = run.feedback && !run.feedback.ok ? ' paused' : '';
   return `<div class="chase${caught ? ' caught' : ''}">
   <p class="chase-label">${caught ? '🚨 거의 다 따라잡았어요! 계속 추격!' : '🏃 범인을 쫓는 중...'}</p>
-  <div class="chase-track">
-  <span class="chase-runner chase-cat"><img src="img/cat-pose-confident.png" alt="냥록 반장"></span>
+  <div class="chase-scene${paused}" style="--bgdur:${bgDur}s">
+  <div class="chase-far"></div>
+  <div class="chase-road"></div>
+  <span class="chase-runner chase-cat ${fx}"><img src="img/cat-pose-confident.png" alt="냥록 반장"></span>
   <span class="chase-runner chase-thief" style="left:${thiefLeft}%">🥷</span>
   </div>
   </div>`;

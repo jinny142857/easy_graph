@@ -100,17 +100,31 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 .gaugeicon{height:18px;width:auto}
 .dots{display:inline-flex;gap:4px}.dots i{width:11px;height:11px;border-radius:50%;background:#3c5a52}.dots i.ok{background:#4fd18b}.dots i.bad{background:#ff7d66}.dots i.now{background:var(--gold)}
 .gauge{width:90px;height:10px;border-radius:99px;background:#0f2420;overflow:hidden}.gauge i{display:block;height:100%;background:var(--gold);transition:width .3s}
-/* 범인 추격전: 맞히면 고양이가 괴도에게 다가가고, 틀리면 조금 멀어짐 */
+/* 범인 추격전: 배경이 계속 흘러 달리는 느낌을 주고, 맞히면 더 빨리 흐르며 고양이가 앞으로 살짝 튀어나가고,
+   틀리면 고양이가 넘어졌다 일어나며 배경이 잠깐 멈춤. 괴도와의 거리(chaseGap)만큼 둘 사이 간격이 좁혀짐. */
 .chase{background:var(--wall2);border:2px solid var(--line);border-radius:14px;padding:10px 16px 16px;margin-bottom:14px}
-.chase-label{font-family:Jua,sans-serif;font-size:14px;color:var(--gold);margin:0 0 6px}
-.chase-track{position:relative;height:42px;border-bottom:3px dashed var(--chalkm)}
-.chase-runner{position:absolute;bottom:0;font-size:30px;line-height:1;transform:translateX(-50%);transition:left .5s cubic-bezier(.34,1.2,.4,1)}
-.chase-cat{left:4%}.chase-cat img{height:34px;width:auto;display:block}
-.chase-thief{filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
-.chase.caught .chase-thief{animation:chaseShake .4s ease-in-out}
+.chase-label{font-family:Jua,sans-serif;font-size:14px;color:var(--gold);margin:0 0 8px}
+.chase-scene{position:relative;height:92px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,#0f2420 0%,#16302a 78%,#20423a 78%,#20423a 100%)}
+.chase-far{position:absolute;inset:0;bottom:auto;top:14px;height:26px;
+  background-image:repeating-linear-gradient(90deg,transparent 0 70px,rgba(255,255,255,.08) 70px 86px,transparent 86px 160px);
+  background-size:160px 100%;animation:chaseScrollFar var(--bgdur,2s) linear infinite}
+.chase-road{position:absolute;left:0;right:0;bottom:10px;height:6px;border-radius:3px;
+  background-image:repeating-linear-gradient(90deg,var(--gold) 0 24px,transparent 24px 48px);
+  background-size:48px 100%;animation:chaseScroll var(--bgdur,2s) linear infinite}
+@keyframes chaseScroll{from{background-position:0 0}to{background-position:-48px 0}}
+@keyframes chaseScrollFar{from{background-position:0 0}to{background-position:-160px 0}}
+.chase-runner{position:absolute;bottom:14px;font-size:30px;line-height:1;transform:translateX(-50%);transition:left .5s cubic-bezier(.34,1.2,.4,1)}
+.chase-cat{left:14%}
+.chase-cat img{height:40px;width:auto;display:block;animation:chaseBob .5s ease-in-out infinite}
+.chase-cat.boost img{animation:chaseBoost .4s ease-out}
+.chase-cat.stumble img{animation:chaseStumble .6s ease-out}
+.chase-thief{filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));animation:chaseBob .45s ease-in-out .1s infinite}
+@keyframes chaseBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-4deg)}}
+@keyframes chaseBoost{0%{transform:scale(1) translateX(0)}40%{transform:scale(1.25) translateX(8px)}100%{transform:scale(1) translateX(0)}}
+@keyframes chaseStumble{0%{transform:rotate(0) translateY(0)}35%{transform:rotate(60deg) translateY(10px)}65%{transform:rotate(-18deg) translateY(2px)}100%{transform:rotate(0) translateY(0)}}
+.chase-scene.paused .chase-far,.chase-scene.paused .chase-road{animation-play-state:paused}
 .chase.caught .chase-label{color:var(--pin)}
-@keyframes chaseShake{0%,100%{transform:translateX(-50%) rotate(0)}25%{transform:translateX(-50%) rotate(-10deg)}75%{transform:translateX(-50%) rotate(10deg)}}
-@media (prefers-reduced-motion:reduce){.chase-runner{transition:none}.chase.caught .chase-thief{animation:none}}
+@media (prefers-reduced-motion:reduce){.chase-far,.chase-road,.chase-cat img,.chase-thief,.chase-runner{animation:none!important;transition:none!important}}
 .chaseresult{font-family:Jua,sans-serif;font-size:16px;color:var(--teal);margin:4px 0 10px}
 .mgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:stretch;padding-bottom:40px;max-height:calc(100vh - 250px);min-height:420px}
 .sheet{background:var(--paper);color:var(--ink);border-radius:18px;padding:clamp(14px,2.4vw,24px);box-shadow:0 10px 24px rgba(0,0,0,.3);min-height:0;overflow-y:auto}
