@@ -92,7 +92,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 .captain b{color:var(--gold);font-weight:400;font-family:Jua,sans-serif}
 
 /* mission */
-.mtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0}
+.mtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;position:relative;z-index:60}
 .mtop .ttl{flex:1;min-width:180px}
 .mtop .ttl b{font-family:Jua,sans-serif;font-weight:400;font-size:21px;display:block}
 .mtop .ttl small{color:var(--chalkm)}
@@ -102,10 +102,11 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 .gauge{width:90px;height:10px;border-radius:99px;background:#0f2420;overflow:hidden}.gauge i{display:block;height:100%;background:var(--gold);transition:width .3s}
 /* 범인 추격전: 배경이 계속 흘러 달리는 느낌을 주고, 맞히면 더 빨리 흐르며 고양이가 앞으로 살짝 튀어나가고,
    틀리면 고양이가 넘어졌다 일어나며 배경이 잠깐 멈춤. 괴도와의 거리(chaseGap)만큼 둘 사이 간격이 좁혀짐. */
-/* 게임 창(메인): 항상 보이는 추격 장면. 문제는 그 위에 모달로 뜸 */
-.chase{background:var(--wall2);border:2px solid var(--line);border-radius:14px;padding:12px 18px 20px;margin-bottom:14px}
-.chase-label{font-family:Jua,sans-serif;font-size:16px;color:var(--gold);margin:0 0 10px}
-.chase-scene{position:relative;height:min(42vh,320px);min-height:200px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#0f2420 0%,#16302a 78%,#20423a 78%,#20423a 100%)}
+/* 게임 창(메인): 몰입감을 위해 화면 꽉 채운 전체화면 크기. 좌우로는 .wrap의 폭 제한을 깨고 브라우저 끝까지 번짐.
+   문제는 그 위에 모달로 뜸 */
+.chase{background:var(--wall2);border-top:2px solid var(--line);border-bottom:2px solid var(--line);margin:0 0 14px;width:100vw;position:relative;left:50%;margin-left:-50vw}
+.chase-label{font-family:Jua,sans-serif;font-size:17px;color:var(--gold);margin:0;padding:12px max(3vw,14px) 10px}
+.chase-scene{position:relative;height:calc(100vh - 230px);min-height:340px;overflow:hidden;background:linear-gradient(180deg,#0f2420 0%,#16302a 78%,#20423a 78%,#20423a 100%)}
 .chase-far{position:absolute;inset:0;bottom:auto;top:18%;height:30%;
   background-image:repeating-linear-gradient(90deg,transparent 0 70px,rgba(255,255,255,.08) 70px 86px,transparent 86px 160px);
   background-size:160px 100%;animation:chaseScrollFar var(--bgdur,2s) linear infinite}
@@ -114,9 +115,9 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
   background-size:48px 100%;animation:chaseScroll var(--bgdur,2s) linear infinite}
 @keyframes chaseScroll{from{background-position:0 0}to{background-position:-48px 0}}
 @keyframes chaseScrollFar{from{background-position:0 0}to{background-position:-160px 0}}
-.chase-runner{position:absolute;bottom:12%;font-size:56px;line-height:1;transform:translateX(-50%);transition:left .5s cubic-bezier(.34,1.2,.4,1)}
+.chase-runner{position:absolute;bottom:12%;font-size:80px;line-height:1;transform:translateX(-50%);transition:left .5s cubic-bezier(.34,1.2,.4,1)}
 .chase-cat{left:16%}
-.chase-cat img{height:76px;width:auto;display:block;animation:chaseBob .5s ease-in-out infinite}
+.chase-cat img{height:110px;width:auto;display:block;animation:chaseBob .5s ease-in-out infinite}
 .chase-cat.boost img{animation:chaseBoost .4s ease-out}
 .chase-cat.stumble img{animation:chaseStumble .6s ease-out}
 .chase-thief{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:chaseBob .45s ease-in-out .1s infinite}
@@ -298,7 +299,7 @@ tr.ok th{box-shadow:inset 6px 0 0 var(--ok)}tr.bad th{box-shadow:inset 6px 0 0 v
 .frow .fn{font-family:Jua,sans-serif}
 .frow .ft{flex:1;color:var(--mute)}
 
-@media (max-width:900px){.qmodal{grid-template-columns:minmax(0,1fr);max-height:94vh}.sheet,.qbox{max-height:40vh}.case.final{grid-column:auto}.chase-scene{height:min(30vh,220px)}.chase-runner{font-size:42px}.chase-cat img{height:56px}}
+@media (max-width:900px){.qmodal{grid-template-columns:minmax(0,1fr);max-height:94vh}.sheet,.qbox{max-height:40vh}.case.final{grid-column:auto}.chase-scene{height:calc(100vh - 190px);min-height:260px}.chase-runner{font-size:42px}.chase-cat img{height:56px}}
 @media (max-width:700px){.idcard{grid-template-columns:minmax(0,1fr)}.idcard .l{border-right:0;border-bottom:3px dashed var(--manila2)}.idcard .l .stamp{display:none}.stat4{grid-template-columns:repeat(2,minmax(0,1fr))}.bars,.two{grid-template-columns:minmax(0,1fr)}.form2{grid-template-columns:minmax(0,1fr)}.form2 .d{grid-column:1}.kv{grid-template-columns:minmax(0,1fr)}.tmode{position:static;margin:16px auto 0;display:flex}}
 @media (max-width:600px){.pgt tbody th{width:4.5em;font-size:15px}.prompt{font-size:19px}.cat.xl{width:96px;height:96px}}
 @media (prefers-reduced-motion:reduce){.case,.gauge i,.meterw i{transition:none}}
