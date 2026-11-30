@@ -100,7 +100,19 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 .gaugeicon{height:18px;width:auto}
 .dots{display:inline-flex;gap:4px}.dots i{width:11px;height:11px;border-radius:50%;background:#3c5a52}.dots i.ok{background:#4fd18b}.dots i.bad{background:#ff7d66}.dots i.now{background:var(--gold)}
 .gauge{width:90px;height:10px;border-radius:99px;background:#0f2420;overflow:hidden}.gauge i{display:block;height:100%;background:var(--gold);transition:width .3s}
-.mgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:stretch;padding-bottom:40px;max-height:calc(100vh - 210px);min-height:420px}
+/* 범인 추격전: 맞히면 고양이가 괴도에게 다가가고, 틀리면 조금 멀어짐 */
+.chase{background:var(--wall2);border:2px solid var(--line);border-radius:14px;padding:10px 16px 16px;margin-bottom:14px}
+.chase-label{font-family:Jua,sans-serif;font-size:14px;color:var(--gold);margin:0 0 6px}
+.chase-track{position:relative;height:42px;border-bottom:3px dashed var(--chalkm)}
+.chase-runner{position:absolute;bottom:0;font-size:30px;line-height:1;transform:translateX(-50%);transition:left .5s cubic-bezier(.34,1.2,.4,1)}
+.chase-cat{left:4%}.chase-cat img{height:34px;width:auto;display:block}
+.chase-thief{filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.chase.caught .chase-thief{animation:chaseShake .4s ease-in-out}
+.chase.caught .chase-label{color:var(--pin)}
+@keyframes chaseShake{0%,100%{transform:translateX(-50%) rotate(0)}25%{transform:translateX(-50%) rotate(-10deg)}75%{transform:translateX(-50%) rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.chase-runner{transition:none}.chase.caught .chase-thief{animation:none}}
+.chaseresult{font-family:Jua,sans-serif;font-size:16px;color:var(--teal);margin:4px 0 10px}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:stretch;padding-bottom:40px;max-height:calc(100vh - 250px);min-height:420px}
 .sheet{background:var(--paper);color:var(--ink);border-radius:18px;padding:clamp(14px,2.4vw,24px);box-shadow:0 10px 24px rgba(0,0,0,.3);min-height:0;overflow-y:auto}
 .qbox{background:var(--wall2);border:2px solid var(--line);border-radius:18px;padding:18px;min-height:0;overflow-y:auto}
 .qbox .tag{display:inline-block;background:var(--teal);color:#fff;border-radius:99px;padding:1px 12px;font-size:13px}

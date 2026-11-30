@@ -307,6 +307,18 @@ function vBoard() {
 function dotsHTML() {
   return `<span class="dots">${Array.from({ length: run.size }, (_, i) => { const it = run.items[i]; const cls = it ? (it.ok ? 'ok' : 'bad') : (i === run.idx ? 'now' : ''); return `<i class="${cls}"></i>`; }).join('')}</span>`;
 }
+// 범인 추격전: chaseGap(0=잡음~100=처음 거리)만큼 괴도를 트랙 오른쪽에 배치
+function chaseHTML() {
+  const gap = run.chaseGap, caught = gap <= 0;
+  const thiefLeft = (4 + gap * 0.9).toFixed(1);
+  return `<div class="chase${caught ? ' caught' : ''}">
+  <p class="chase-label">${caught ? '🚨 거의 다 따라잡았어요! 계속 추격!' : '🏃 범인을 쫓는 중...'}</p>
+  <div class="chase-track">
+  <span class="chase-runner chase-cat"><img src="img/cat-pose-confident.png" alt="냥록 반장"></span>
+  <span class="chase-runner chase-thief" style="left:${thiefLeft}%">🥷</span>
+  </div>
+  </div>`;
+}
 function vMission() {
   const c = caseById(run.game);
   const gaugePct = Math.min(100, Math.round(run.noHintStreak / settings.promoteStreak * 100));
@@ -329,6 +341,7 @@ function vMission() {
   <span class="pill"><img class="gaugeicon" src="img/icon-loading-magnifier.png" alt="">추리력 <span class="gauge"><i style="width:${gaugePct}%"></i></span></span>
   ${settings.hints ? `<button class="btn gold" data-act="hint"><img src="img/icon-notebook-hint.png" alt="" style="height:20px;width:auto">탐정 수첩</button>` : ''}
   </div>
+  ${chaseHTML()}
   <div class="mgrid">
   <div class="sheet">${q.left(st)}</div>
   <div class="qbox"><span class="tag">문제</span><p class="prompt">${esc(q.prompt)}</p>
@@ -350,6 +363,7 @@ function vResult() {
       : `<img class="cat xl" src="img/cat-pose-thumbsup.png" alt="냥록 반장">`}
   <img class="casestamp" src="img/stamp-caseclosed.png" alt="사건 종결">
   <h2>${esc(c.name)} 수사 완료!</h2>
+  <p class="chaseresult">${r.caught ? '🚨 범인을 끝까지 쫓아가 잡았어요!' : '🏃 범인이 간발의 차로 도망쳤어요. 다음엔 꼭 잡아봐요!'}</p>
   <div class="bigstars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3 - r.stars)}</i></div>
   <div class="kv"><div><b>${r.correct}/${r.total}</b>정답</div><div><b>${Math.round(r.correct / r.total * 100)}%</b>정답률</div><div><b>${r.hints}</b>수첩 사용</div></div>
   ${misCodes.length ? `<div class="mislist">${misCodes.map(code => { const m = miscByCode(code); return `<div>${m ? esc(m.report) : ''}</div>` }).join('')}</div>` : ''}
@@ -668,7 +682,7 @@ function render() {
 function startCase(id) {
   const g = myGame(id);
   const size = id === 'G5' ? Math.max(1, Math.round(settings.missionSize / 2)) : settings.missionSize;
-  run = { game: id, size, lv: g.lv, startLv: g.lv, idx: 0, noHintStreak: 0, wrongStreak: 0, correct: 0, hintsUsed: 0, items: [], hintOpen: false, feedback: null, promoted: false, demoted: false };
+  run = { game: id, size, lv: g.lv, startLv: g.lv, idx: 0, noHintStreak: 0, wrongStreak: 0, correct: 0, hintsUsed: 0, items: [], hintOpen: false, feedback: null, promoted: false, demoted: false, chaseGap: 100 };
   rankUp = { show: false, tier: 0, rank: '' };
   nextQuestion(); go('mission');
 }
@@ -684,6 +698,8 @@ function submitAnswer() {
   run.items.push({ type: run.q.type, lv: run.lv, ok: r.ok, mis: r.mis || null, hint: run.hintOpen, sec: Math.round((Date.now() - run.qStart) / 1000) });
   if (r.ok) { run.correct++; if (!run.hintOpen) { run.noHintStreak++; run.wrongStreak = 0; if (run.noHintStreak >= settings.promoteStreak && run.lv < 5) { run.lv++; run.noHintStreak = 0; run.promoted = true; } } else run.noHintStreak = 0; }
   else { run.wrongStreak++; run.noHintStreak = 0; if (run.wrongStreak >= settings.demoteStreak && run.lv > 1) { run.lv--; run.wrongStreak = 0; run.demoted = true; } }
+  // 범인 추격전: 맞히면 성큼 다가가고, 틀리면 조금 멀어짐(0=잡음, 100=처음 거리)
+  run.chaseGap = Math.max(0, Math.min(100, run.chaseGap + (r.ok ? -14 : 8)));
   run.st.done = true; run.feedback = r; render();
 }
 function nextStep() {
@@ -696,7 +712,8 @@ async function finishMission() {
   const stars = accuracy >= .85 ? 3 : accuracy >= .70 ? 2 : accuracy >= .50 ? 1 : 0;
   const prevG = myGame(run.game);
   const justSolved = stars === 3 && !prevG.codeSolved;
-  result = { game: run.game, total: run.size, correct: run.correct, hints: run.hintsUsed, stars, startLv: run.startLv, endLv: run.lv, items: run.items, justSolved };
+  const caught = run.chaseGap <= 0;
+  result = { game: run.game, total: run.size, correct: run.correct, hints: run.hintsUsed, stars, startLv: run.startLv, endLv: run.lv, items: run.items, justSolved, caught };
   const oldTier = rankTier(myTotalStars());
   go('result');
   try {
