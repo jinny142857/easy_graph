@@ -344,16 +344,18 @@ function vMission() {
   <div class="ttl"><b>${esc(c.name)}</b><small>사건 ${esc(c.id)} · ${esc(q.type)}</small></div>
   <span class="pill">Lv.${run.lv}</span><span class="pill">${run.idx + 1}/${run.size} ${dotsHTML()}</span>
   <span class="pill"><img class="gaugeicon" src="img/icon-loading-magnifier.png" alt="">추리력 <span class="gauge"><i style="width:${gaugePct}%"></i></span></span>
-  ${settings.hints ? `<button class="btn gold" data-act="hint"><img src="img/icon-notebook-hint.png" alt="" style="height:20px;width:auto">탐정 수첩</button>` : ''}
+  ${settings.hints && run.modalOpen ? `<button class="btn gold" data-act="hint"><img src="img/icon-notebook-hint.png" alt="" style="height:20px;width:auto">탐정 수첩</button>` : ''}
   </div>
   ${chaseHTML()}
-  <div class="mgrid">
+  ${run.modalOpen ? `<div class="qmodal-backdrop"><div class="qmodal">
   <div class="sheet">${q.left(st)}</div>
   <div class="qbox"><span class="tag">문제</span><p class="prompt">${esc(q.prompt)}</p>
   ${run.hintOpen ? `<div class="hintbox"><img class="cat sm" src="img/cat-pose-thinking.png" alt="냥록 반장"><p>${esc(c.hint)}</p></div>` : ''}
   ${q.right(st)}
   ${fbHTML || `<div class="row"><button class="btn pri wide" data-act="submit" ${q.ready(st) ? '' : 'disabled'}>확인하기</button></div>`}
-  </div></div></div>`;
+  </div>
+  </div></div>` : ''}
+  </div>`;
 }
 
 /* ========== 화면: 결과 ========== */
@@ -687,7 +689,7 @@ function render() {
 function startCase(id) {
   const g = myGame(id);
   const size = id === 'G5' ? Math.max(1, Math.round(settings.missionSize / 2)) : settings.missionSize;
-  run = { game: id, size, lv: g.lv, startLv: g.lv, idx: 0, noHintStreak: 0, wrongStreak: 0, correct: 0, hintsUsed: 0, items: [], hintOpen: false, feedback: null, promoted: false, demoted: false, chaseGap: 100 };
+  run = { game: id, size, lv: g.lv, startLv: g.lv, idx: 0, noHintStreak: 0, wrongStreak: 0, correct: 0, hintsUsed: 0, items: [], hintOpen: false, feedback: null, promoted: false, demoted: false, chaseGap: 100, modalOpen: true };
   rankUp = { show: false, tier: 0, rank: '' };
   nextQuestion(); go('mission');
 }
@@ -708,9 +710,15 @@ function submitAnswer() {
   run.st.done = true; run.feedback = r; render();
 }
 function nextStep() {
-  run.idx++;
-  if (run.idx >= run.size) finishMission();
-  else { nextQuestion(); render(); }
+  // 문제 모달을 닫아서 추격 장면이 보이게 하고(정답이면 질주, 오답이면 넘어짐), 잠깐 뒤 다음 문제를 염
+  run.modalOpen = false; render();
+  setTimeout(() => {
+    if (run !== null) {
+      run.idx++;
+      if (run.idx >= run.size) finishMission();
+      else { nextQuestion(); run.modalOpen = true; render(); }
+    }
+  }, 900);
 }
 async function finishMission() {
   const accuracy = run.correct / run.size;
