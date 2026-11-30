@@ -107,14 +107,14 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 .chase{background:var(--wall2);border-top:2px solid var(--line);border-bottom:2px solid var(--line);margin:0 0 14px;width:100vw;position:relative;left:50%;margin-left:-50vw}
 .chase-label{font-family:Jua,sans-serif;font-size:17px;color:var(--gold);margin:0;padding:12px max(3vw,14px) 10px}
 .chase-scene{position:relative;height:calc(100vh - 230px);min-height:340px;overflow:hidden;background:linear-gradient(180deg,#0f2420 0%,#16302a 78%,#20423a 78%,#20423a 100%)}
-.chase-far{position:absolute;inset:0;bottom:auto;top:0;height:72%;
-  background-image:url(../img/chase-far.png);background-repeat:repeat-x;background-position:0 0;
-  background-size:600px auto;animation:chaseScrollFar var(--bgdur,2s) linear infinite}
-.chase-road{position:absolute;left:0;right:0;bottom:0;height:28%;
-  background-image:url(../img/chase-road.png);background-repeat:repeat-x;background-position:0 0;
-  background-size:500px auto;animation:chaseScroll var(--bgdur,2s) linear infinite}
-@keyframes chaseScroll{from{background-position:0 0}to{background-position:-500px 0}}
-@keyframes chaseScrollFar{from{background-position:0 0}to{background-position:-600px 0}}
+.chase-far{position:absolute;inset:0;bottom:auto;top:0;height:72%;overflow:hidden}
+.chase-road{position:absolute;left:0;right:0;bottom:0;height:28%;overflow:hidden}
+/* 배경 이미지를 여러 장 나란히 이어 붙이고 절반만큼 밀어서 끝없이 흐르게 함 —
+   이미지가 컨테이너 높이에 맞춰 알아서 커지거나 작아지므로 화면 크기에 상관없이 딱 맞음 */
+.scroll-track{display:flex;height:100%;width:max-content;animation:chaseTrackScroll var(--bgdur,2s) linear infinite}
+.scroll-track img{height:100%;width:auto;display:block;flex:none}
+@keyframes chaseTrackScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.chase-scene.paused .scroll-track{animation-play-state:paused}
 .chase-runner{position:absolute;bottom:12%;line-height:1;transform:translateX(-50%);transition:left .5s cubic-bezier(.34,1.2,.4,1)}
 .chase-cat{left:16%}
 .chase-cat img{height:120px;width:auto;display:block;animation:chaseBob .5s ease-in-out infinite}
@@ -124,9 +124,8 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes chaseBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-9px) rotate(-4deg)}}
 @keyframes chaseBoost{0%{transform:scale(1) translateX(0)}40%{transform:scale(1.25) translateX(10px)}100%{transform:scale(1) translateX(0)}}
 @keyframes chaseStumble{0%{transform:rotate(0) translateY(0)}35%{transform:rotate(60deg) translateY(14px)}65%{transform:rotate(-18deg) translateY(4px)}100%{transform:rotate(0) translateY(0)}}
-.chase-scene.paused .chase-far,.chase-scene.paused .chase-road{animation-play-state:paused}
 .chase.caught .chase-label{color:var(--pin)}
-@media (prefers-reduced-motion:reduce){.chase-far,.chase-road,.chase-cat img,.chase-thief,.chase-runner{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.scroll-track,.chase-cat img,.chase-thief img,.chase-runner{animation:none!important;transition:none!important}}
 .chaseresult{font-family:Jua,sans-serif;font-size:16px;color:var(--teal);margin:4px 0 10px}
 /* 문제 모달: 추격 장면 위에 떠서 가린 채로 풀고, 닫히면 뒤의 게임 장면이 반응함 */
 .qmodal-backdrop{position:fixed;inset:0;background:rgba(10,24,20,.62);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50;animation:modalFade .2s ease-out both}
@@ -299,8 +298,7 @@ tr.ok th{box-shadow:inset 6px 0 0 var(--ok)}tr.bad th{box-shadow:inset 6px 0 0 v
 .frow .fn{font-family:Jua,sans-serif}
 .frow .ft{flex:1;color:var(--mute)}
 
-@media (max-width:900px){.qmodal{grid-template-columns:minmax(0,1fr);max-height:94vh}.sheet,.qbox{max-height:40vh}.case.final{grid-column:auto}.chase-scene{height:calc(100vh - 190px);min-height:260px}.chase-cat img{height:64px}.chase-thief img{height:58px}.chase-far{background-size:400px auto}.chase-road{background-size:340px auto}}
-@media (max-width:900px){@keyframes chaseScroll{from{background-position:0 0}to{background-position:-340px 0}}@keyframes chaseScrollFar{from{background-position:0 0}to{background-position:-400px 0}}}
+@media (max-width:900px){.qmodal{grid-template-columns:minmax(0,1fr);max-height:94vh}.sheet,.qbox{max-height:40vh}.case.final{grid-column:auto}.chase-scene{height:calc(100vh - 190px);min-height:260px}.chase-cat img{height:64px}.chase-thief img{height:58px}}
 @media (max-width:700px){.idcard{grid-template-columns:minmax(0,1fr)}.idcard .l{border-right:0;border-bottom:3px dashed var(--manila2)}.idcard .l .stamp{display:none}.stat4{grid-template-columns:repeat(2,minmax(0,1fr))}.bars,.two{grid-template-columns:minmax(0,1fr)}.form2{grid-template-columns:minmax(0,1fr)}.form2 .d{grid-column:1}.kv{grid-template-columns:minmax(0,1fr)}.tmode{position:static;margin:16px auto 0;display:flex}}
 @media (max-width:600px){.pgt tbody th{width:4.5em;font-size:15px}.prompt{font-size:19px}.cat.xl{width:96px;height:96px}}
 @media (prefers-reduced-motion:reduce){.case,.gauge i,.meterw i{transition:none}}

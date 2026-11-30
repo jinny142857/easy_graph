@@ -316,11 +316,13 @@ function chaseHTML() {
   const paused = run.feedback && !run.feedback.ok ? ' paused' : '';
   const tier = rankTier(myTotalStars());
   const catPose = run.feedback && !run.feedback.ok ? `cat-fall-tier${tier}.png` : `cat-run-tier${tier}.png`;
+  const farTrack = Array(8).fill('<img src="img/chase-far.png" alt="">').join('');
+  const roadTrack = Array(12).fill('<img src="img/chase-road.png" alt="">').join('');
   return `<div class="chase${caught ? ' caught' : ''}">
   <p class="chase-label">${caught ? '🚨 거의 다 따라잡았어요! 계속 추격!' : '🏃 범인을 쫓는 중...'}</p>
   <div class="chase-scene${paused}" style="--bgdur:${bgDur}s">
-  <div class="chase-far"></div>
-  <div class="chase-road"></div>
+  <div class="chase-far"><div class="scroll-track">${farTrack}</div></div>
+  <div class="chase-road"><div class="scroll-track">${roadTrack}</div></div>
   <span class="chase-runner chase-cat ${fx}"><img src="img/${catPose}" alt="냥록 반장"></span>
   <span class="chase-runner chase-thief" style="left:${thiefLeft}%"><img src="img/thief-${caught ? 'caught' : 'run'}.png" alt="괴도"></span>
   </div>
