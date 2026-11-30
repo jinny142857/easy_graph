@@ -930,9 +930,9 @@ async function teacherSubmit() {
     try {
       const ref = await addDoc(collection(fs, 'detectiveClasses'), { name, createdAt: Date.now() });
       enterClass(ref.id);
-      await setDoc(cdoc('config', 'settings'), { ...DEFAULT_SETTINGS, className: name });
       await setDoc(cdoc('secret', 'teacher'), { pw: t.pw });
       await setDoc(cdoc('teachers', uid), { pw: t.pw, at: Date.now() });
+      await setDoc(cdoc('config', 'settings'), { ...DEFAULT_SETTINGS, className: name });
       t.busy = false; go('teacher');
     } catch (e) { t.busy = false; t.err = '반을 만들지 못했어요. 다시 시도해 주세요.'; render(); }
   } else {
@@ -968,7 +968,8 @@ async function deleteClass() {
   if (teacher.delConfirm !== classNameOf(classId) || teacher.delBusy) return;
   teacher.delBusy = true; teacher.delErr = ''; render();
   try {
-    for (const name of ['config', 'secret', 'teachers', 'sessions', 'progress', 'missions', 'surveys']) {
+    // teachers는 맨 마지막에 지운다: 그 전에 지우면 isTeacher()가 꺼져서 나머지(반 문서 포함) 삭제 권한이 막힘
+    for (const name of ['config', 'secret', 'sessions', 'progress', 'missions', 'surveys']) {
       const snap = await getDocs(ccol(name));
       for (const d of snap.docs) {
         if (name === 'surveys') {
@@ -979,9 +980,11 @@ async function deleteClass() {
       }
     }
     await deleteDoc(doc(fs, 'detectiveClasses', classId));
+    const tsnap = await getDocs(ccol('teachers'));
+    for (const d of tsnap.docs) await deleteDoc(d.ref);
     teacher.delBusy = false;
     leaveClass();
-  } catch (e) { teacher.delBusy = false; teacher.delErr = '삭제하지 못했어요. 다시 시도해 주세요.'; render(); }
+  } catch (e) { console.error('deleteClass', e); teacher.delBusy = false; teacher.delErr = '삭제하지 못했어요. 다시 시도해 주세요.'; render(); }
 }
 
 /* ---------- 엑셀 ---------- */

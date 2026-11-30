@@ -27,8 +27,11 @@ service cloud.firestore {
       function isMe(num) { return hasSession() && mySession().num == num; }
 
       // 설정류: 학생도 읽어야 화면을 그릴 수 있음. 쓰기는 그 반 선생님만.
+      // list(getDocs로 컬렉션 전체 읽기, 반 삭제 때 씀)는 Firestore가 와일드카드 조건을 문서마다
+      // 증명해야 해서 isTeacher() 하나만 보는 allow list를 따로 둬야 함 — allow read만으로는 list가 막힘.
       match /config/{doc} {
-        allow read: if doc == 'roster' ? isTeacher() : signedIn();
+        allow get: if doc == 'roster' ? isTeacher() : signedIn();
+        allow list: if isTeacher();
         allow write: if isTeacher();
       }
 
@@ -44,10 +47,15 @@ service cloud.firestore {
       match /secret/students {
         allow read, write: if isTeacher();
       }
+      // secret 컬렉션 전체 list(반 삭제용). 위의 literal match(teacher/students)와 별개로 둬야 list 권한이 생김
+      match /secret/{doc} {
+        allow list: if isTeacher();
+      }
 
       // 선생님 모드 진입: pw가 secret/teacher와 같을 때만 생성·수정 가능 → 비밀번호 확인을 규칙으로 처리
       match /teachers/{uid} {
-        allow read: if signedIn() && request.auth.uid == uid;
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow list: if isTeacher();
         allow create, update: if signedIn() && request.auth.uid == uid
           && exists(/databases/$(database)/documents/detectiveClasses/$(classId)/secret/teacher)
           && request.resource.data.pw == get(/databases/$(database)/documents/detectiveClasses/$(classId)/secret/teacher).data.pw;
@@ -76,7 +84,8 @@ service cloud.firestore {
           return !pwRequired()
             || (studentPwExists() && studentPw()[d.num] == d.pw);
         }
-        allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
+        allow get: if signedIn() && (request.auth.uid == uid || isTeacher());
+        allow list: if isTeacher();
         allow create, update: if signedIn() && request.auth.uid == uid
           && request.resource.data.num is string
           && rosterOk(request.resource.data)
@@ -86,13 +95,15 @@ service cloud.firestore {
 
       // 수사 진행: 본인(세션 번호) 또는 그 반 선생님만 읽고 쓸 수 있음
       match /progress/{num} {
-        allow read: if isMe(num) || isTeacher();
+        allow get: if isMe(num) || isTeacher();
+        allow list: if isTeacher();
         allow write: if isMe(num) || isTeacher();
       }
 
       // 미션 기록: 본인이 만들고, 본인·선생님이 읽음. 한 번 쓰면 못 바꿈
       match /missions/{id} {
-        allow read: if signedIn() && (isMe(resource.data.num) || isTeacher());
+        allow get: if signedIn() && (isMe(resource.data.num) || isTeacher());
+        allow list: if isTeacher();
         allow create: if signedIn() && isMe(request.resource.data.num);
         allow update: if false;
         allow delete: if isTeacher();
